@@ -27,13 +27,15 @@ async function loadBorrowingDetail() {
         }
 
         currentBorrowing = await response.json();
+        const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+        const canManage = role === 'ADMIN' || role === 'LIBRARIAN';
 
         const openBtn = document.getElementById('openDueDateBtn');
-        openBtn.classList.toggle('d-none', currentBorrowing.status !== 'BORROWED');
+        openBtn.classList.toggle('d-none', !canManage || currentBorrowing.status !== 'BORROWED');
 
         const returnBtn = document.getElementById('openReturnBtn');
         const canReturn = currentBorrowing.status === 'BORROWED' || currentBorrowing.status === 'OVERDUE';
-        returnBtn.classList.toggle('d-none', !canReturn);
+        returnBtn.classList.toggle('d-none', !canManage || !canReturn);
 
         const badgeClass = currentBorrowing.status === 'RETURNED'
             ? 'lib-stock-ok'

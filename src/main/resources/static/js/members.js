@@ -110,6 +110,8 @@ function renderTable() {
 
     const startIndex = (currentPage - 1) * PAGE_SIZE;
     const pageItems = allMembers.slice(startIndex, startIndex + PAGE_SIZE);
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    const canDelete = role === 'ADMIN';
 
     tbody.innerHTML = pageItems.map((member, index) => `
         <tr>
@@ -132,12 +134,12 @@ function renderTable() {
                        title="Edit">
                         <i class="bi bi-pencil"></i>
                     </a>
-                    <button type="button"
+                    ${canDelete ? `<button type="button"
                             class="btn btn-outline-danger btn-sm lib-action-btn"
                             title="Delete"
                             onclick="openDeleteModal(${member.id}, '${escapeJs(member.fullName)}')">
                         <i class="bi bi-trash"></i>
-                    </button>
+                    </button>` : ''}
                 </div>
             </td>
         </tr>

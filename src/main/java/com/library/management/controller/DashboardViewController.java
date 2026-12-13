@@ -12,4 +12,23 @@ public class DashboardViewController {
         model.addAttribute("activePage", "dashboard");
         return "dashboard";
     }
+
+    @GetMapping("/admin/dashboard")
+    public String adminDashboard(Model model) {
+        model.addAttribute("activePage", "dashboard");
+        model.addAttribute("dashboardRole", "ADMIN");
+        return "dashboard";
+    }
+
+    @GetMapping("/librarian/dashboard")
+    public String librarianDashboard(Model model) {
+        model.addAttribute("activePage", "dashboard");
+        model.addAttribute("dashboardRole", "LIBRARIAN");
+        return "dashboard";
+    }
+
+    @GetMapping("/member/dashboard")
+    public String memberDashboard(Model model) {
+        return "redirect:/borrowings";
+    }
 }

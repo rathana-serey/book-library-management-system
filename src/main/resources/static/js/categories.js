@@ -88,6 +88,9 @@ function renderTable() {
     const startIndex = (currentPage - 1) * PAGE_SIZE;
     const pageItems = allCategories.slice(startIndex, startIndex + PAGE_SIZE);
 
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    const canManage = role === 'ADMIN' || role === 'LIBRARIAN';
+    const canDelete = role === 'ADMIN';
     tbody.innerHTML = pageItems.map((cat, index) => `
         <tr>
             <td class="text-muted">${startIndex + index + 1}</td>
@@ -103,18 +106,22 @@ function renderTable() {
             <td class="small text-muted">${formatDateTime(cat.createdAt)}</td>
             <td class="small text-muted">${formatDateTime(cat.updatedAt)}</td>
             <td class="text-end">
+                ${canManage ? `
                 <button type="button"
                         class="btn btn-outline-primary btn-sm lib-action-btn me-1"
                         title="Edit"
                         onclick="openEditModal(${cat.id})">
                     <i class="bi bi-pencil"></i>
                 </button>
+                ` : ''}
+                ${canDelete ? `
                 <button type="button"
                         class="btn btn-outline-danger btn-sm lib-action-btn"
                         title="Delete"
                         onclick="openDeleteModal(${cat.id}, '${escapeJs(cat.name)}')">
                     <i class="bi bi-trash"></i>
                 </button>
+                ` : ''}
             </td>
         </tr>
     `).join('');

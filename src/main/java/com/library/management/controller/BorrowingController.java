@@ -4,11 +4,14 @@ package com.library.management.controller;
 import com.library.management.service.BorrowingService;
 import com.library.management.dto.request.BorrowingRequest;
 import com.library.management.dto.response.BorrowingResponse;
+import com.library.management.entity.Member;
+import com.library.management.repository.MemberRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 
@@ -18,9 +21,11 @@ import java.util.List;
 public class BorrowingController {
 
     private final BorrowingService borrowingService;
+    private final MemberRepository memberRepository;
 
-    public BorrowingController(BorrowingService borrowingService) {
+    public BorrowingController(BorrowingService borrowingService, MemberRepository memberRepository) {
         this.borrowingService = borrowingService;
+        this.memberRepository = memberRepository;
     }
 
     // Create borrowing
@@ -38,19 +43,52 @@ public class BorrowingController {
 
     // Get all borrowings
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
-    public ResponseEntity<List<BorrowingResponse>> getAllBorrowings() {
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
+    public ResponseEntity<List<BorrowingResponse>> getAllBorrowings(Authentication authentication) {
+
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_MEMBER"))) {
+            Member member = memberRepository.findByUserEmail(authentication.getName())
+                    .orElseThrow(() -> new IllegalArgumentException("Member profile not found."));
+            return ResponseEntity.ok(
+                    borrowingService.getBorrowingsByMember(member.getId())
+            );
+        }
 
         return ResponseEntity.ok(
                 borrowingService.getAllBorrowings()
         );
     }
 
+    @GetMapping("/me")
+    @PreAuthorize("hasRole('MEMBER')")
+    public ResponseEntity<List<BorrowingResponse>> getMyBorrowings(Authentication authentication) {
+        Member member = memberRepository.findByUserEmail(authentication.getName())
+                .orElseThrow(() -> new IllegalArgumentException("Member profile not found."));
+        return ResponseEntity.ok(
+                borrowingService.getBorrowingsByMember(member.getId())
+        );
+    }
+
     // Get borrowing by ID
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
     public ResponseEntity<BorrowingResponse> getBorrowingById(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_MEMBER"))) {
+            Member member = memberRepository.findByUserEmail(authentication.getName())
+                    .orElseThrow(() -> new IllegalArgumentException("Member profile not found."));
+            BorrowingResponse borrowing = borrowingService.getBorrowingById(id);
+            if (!member.getId().equals(borrowing.getMemberId())) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "You can only view your own borrowing records."
+                );
+            }
+            return ResponseEntity.ok(borrowing);
+        }
 
         return ResponseEntity.ok(
                 borrowingService.getBorrowingById(id)

@@ -26,7 +26,9 @@ async function loadFineDetail() {
         currentFine = await response.json();
 
         const payBtn = document.getElementById('openPayFineBtn');
-        payBtn.classList.toggle('d-none', currentFine.status !== 'UNPAID');
+        const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+        const canPay = role === 'ADMIN' || role === 'LIBRARIAN';
+        payBtn.classList.toggle('d-none', !canPay || currentFine.status !== 'UNPAID');
 
         const badgeClass = currentFine.status === 'PAID' ? 'lib-stock-ok' : 'lib-stock-empty';
         const days = currentFine.overdueDays ?? 0;

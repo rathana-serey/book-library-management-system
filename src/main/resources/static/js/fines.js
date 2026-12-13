@@ -84,10 +84,11 @@ async function applyFilters() {
 }
 
 async function loadFines(keyword = '', memberId = '', status = '') {
-    let url = FINES_API;
-    if (memberId) {
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    let url = role === 'MEMBER' ? `${FINES_API}/me` : FINES_API;
+    if (role !== 'MEMBER' && memberId) {
         url = `${FINES_API}/member/${encodeURIComponent(memberId)}`;
-    } else if (status) {
+    } else if (role !== 'MEMBER' && status) {
         url = `${FINES_API}/status/${encodeURIComponent(status)}`;
     }
 
@@ -173,6 +174,8 @@ function renderTable() {
     tbody.innerHTML = pageItems.map((fine, index) => {
         const isUnpaid = fine.status === 'UNPAID';
         const days = fine.overdueDays ?? 0;
+        const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+        const canPay = role === 'ADMIN' || role === 'LIBRARIAN';
         return `
             <tr>
                 <td class="text-muted">${startIndex + index + 1}</td>
@@ -193,7 +196,7 @@ function renderTable() {
                            title="View Details">
                             <i class="bi bi-eye"></i>
                         </a>
-                        ${isUnpaid ? `
+                        ${canPay && isUnpaid ? `
                         <button type="button"
                                 class="btn btn-outline-success btn-sm lib-action-btn"
                                 title="Mark as Paid"

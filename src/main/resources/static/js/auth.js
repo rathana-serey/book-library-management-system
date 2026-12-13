@@ -112,8 +112,30 @@ async function handleLoginSubmit(event) {
             window.LibAuth.setSession(data, rememberMe);
         }
 
-        const nextUrl = getSafeNextUrl();
-        window.location.href = nextUrl;
+// Redirect user based on their role
+const role = data.role?.toUpperCase();
+
+let redirectUrl;
+
+switch (role) {
+    case 'ADMIN':
+        redirectUrl = '/admin/dashboard';
+        break;
+
+    case 'LIBRARIAN':
+        redirectUrl = '/librarian/dashboard';
+        break;
+
+    case 'MEMBER':
+        redirectUrl = '/borrowings';
+        break;
+
+    default:
+        showAuthAlert('Invalid user role. Please contact the administrator.', 'danger');
+        return;
+}
+
+window.location.href = redirectUrl;
     } catch {
         showAuthAlert('Network error. Please make sure the server is running.', 'danger');
     } finally {

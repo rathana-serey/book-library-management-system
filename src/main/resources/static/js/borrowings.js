@@ -68,10 +68,11 @@ async function applyFilters() {
 }
 
 async function loadBorrowings(keyword = '', status = '') {
-    let url = BORROWINGS_API;
-    if (status) {
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    let url = role === 'MEMBER' ? `${BORROWINGS_API}/me` : BORROWINGS_API;
+    if (role !== 'MEMBER' && status) {
         url = `${BORROWINGS_API}/status/${encodeURIComponent(status)}`;
-    } else if (keyword) {
+    } else if (role !== 'MEMBER' && keyword) {
         url = `${BORROWINGS_API}/search?keyword=${encodeURIComponent(keyword)}`;
     }
 
@@ -82,6 +83,20 @@ async function loadBorrowings(keyword = '', status = '') {
         }
 
         let borrowings = await response.json();
+        if (role === 'MEMBER') {
+            if (status) {
+                borrowings = borrowings.filter((b) => b.status === status);
+            }
+            if (keyword) {
+                const q = keyword.toLowerCase();
+                borrowings = borrowings.filter((b) =>
+                    (b.borrowingCode && b.borrowingCode.toLowerCase().includes(q)) ||
+                    (b.memberName && b.memberName.toLowerCase().includes(q)) ||
+                    (b.memberCode && b.memberCode.toLowerCase().includes(q)) ||
+                    (b.bookTitle && b.bookTitle.toLowerCase().includes(q))
+                );
+            }
+        }
         if (status && keyword) {
             const q = keyword.toLowerCase();
             borrowings = borrowings.filter((b) =>
@@ -126,6 +141,8 @@ function renderTable() {
     tbody.innerHTML = pageItems.map((item, index) => {
         const isBorrowed = item.status === 'BORROWED';
         const canReturn = item.status === 'BORROWED' || item.status === 'OVERDUE';
+        const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+        const canManage = role === 'ADMIN' || role === 'LIBRARIAN';
         return `
             <tr>
                 <td class="text-muted">${startIndex + index + 1}</td>
@@ -146,14 +163,14 @@ function renderTable() {
                            title="View Details">
                             <i class="bi bi-eye"></i>
                         </a>
-                        <button type="button"
+                        ${canManage ? `<button type="button"
                                 class="btn btn-outline-primary btn-sm lib-action-btn"
                                 title="${isBorrowed ? 'Update Due Date' : 'Only active borrowings can update due date'}"
                                 ${isBorrowed ? '' : 'disabled'}
                                 onclick="openDueDateModal(${item.id})">
                             <i class="bi bi-calendar-event"></i>
-                        </button>
-                        ${canReturn ? `
+                        </button>` : ''}
+                        ${canManage && canReturn ? `
                         <button type="button"
                                 class="btn btn-outline-success btn-sm lib-action-btn"
                                 title="Return Book"

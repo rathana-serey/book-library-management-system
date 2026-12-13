@@ -138,6 +138,10 @@ function renderTable() {
     const startIndex = (currentPage - 1) * PAGE_SIZE;
     const pageItems = allBooks.slice(startIndex, startIndex + PAGE_SIZE);
 
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    const canManage = role === 'ADMIN' || role === 'LIBRARIAN';
+    const canDelete = role === 'ADMIN';
+
     tbody.innerHTML = pageItems.map((book, index) => {
         const stockClass = book.availableCopies > 0 ? 'lib-stock-ok' : 'lib-stock-empty';
         return `
@@ -163,17 +167,17 @@ function renderTable() {
                            title="View Details">
                             <i class="bi bi-eye"></i>
                         </a>
-                        <a href="/books/${book.id}/edit"
+                        ${canManage ? `<a href="/books/${book.id}/edit"
                            class="btn btn-outline-primary btn-sm lib-action-btn"
                            title="Edit">
                             <i class="bi bi-pencil"></i>
-                        </a>
-                        <button type="button"
+                        </a>` : ''}
+                        ${canDelete ? `<button type="button"
                                 class="btn btn-outline-danger btn-sm lib-action-btn"
                                 title="Delete"
                                 onclick="openDeleteModal(${book.id}, '${escapeJs(book.title)}')">
                             <i class="bi bi-trash"></i>
-                        </button>
+                        </button>` : ''}
                     </div>
                 </td>
             </tr>`;

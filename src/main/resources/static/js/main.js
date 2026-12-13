@@ -87,8 +87,66 @@
 document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initAuthUi();
+    initRouteAccess();
     initComingSoonLinks();
 });
+
+/**
+ * Applies basic page access rules for the role stored in the browser session.
+ * REST endpoints remain protected by Spring Security.
+ */
+function initRouteAccess() {
+    const session = window.LibAuth?.getSession();
+    const role = session?.role?.toUpperCase();
+    const path = window.location.pathname;
+
+    if (!session && (
+        path.startsWith('/dashboard') ||
+        path.startsWith('/admin') ||
+        path.startsWith('/librarian') ||
+        path.startsWith('/members') ||
+        path.startsWith('/borrowings') ||
+        path.startsWith('/fines') ||
+        path.startsWith('/reports') ||
+        path.startsWith('/users')
+    )) {
+        window.location.href = `/login?next=${encodeURIComponent(path + window.location.search)}`;
+        return;
+    }
+
+    if (role === 'MEMBER' && (
+        path.startsWith('/dashboard') ||
+        path.startsWith('/admin') ||
+        path.startsWith('/librarian') ||
+        path.startsWith('/members') ||
+        path.startsWith('/reports') ||
+        path.startsWith('/users') ||
+        path === '/books/new' ||
+        /^\/books\/\d+\/edit$/.test(path) ||
+        path === '/borrowings/new'
+    )) {
+        window.location.href = '/borrowings';
+        return;
+    }
+
+    if (role === 'LIBRARIAN' && (
+        path.startsWith('/admin') ||
+        path.startsWith('/reports') ||
+        path.startsWith('/users')
+    )) {
+        window.location.href = '/librarian/dashboard';
+        return;
+    }
+
+    document.querySelectorAll('[data-role]').forEach((element) => {
+        const allowedRoles = element.dataset.role
+            .split(',')
+            .map((item) => item.trim().toUpperCase());
+        if (!role || !allowedRoles.includes(role)) {
+            element.classList.add('d-none');
+        }
+    });
+}
 
 /**
  * Persists and toggles between light and dark themes.

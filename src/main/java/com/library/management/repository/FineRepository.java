@@ -16,6 +16,7 @@ public interface FineRepository extends JpaRepository<Fine, Long> {
     Optional<Fine> findByBorrowingId(Long borrowingId);
 
     boolean existsByBorrowingId(Long borrowingId);
+    boolean existsByIdAndBorrowingMemberId(Long id, Long memberId);
 
     List<Fine> findByStatus(FineStatus status);
 
