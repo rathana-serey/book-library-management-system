@@ -4,6 +4,10 @@ import com.library.management.entity.Fine;
 import com.library.management.enums.FineStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.math.BigDecimal;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -16,4 +20,7 @@ public interface FineRepository extends JpaRepository<Fine, Long> {
     List<Fine> findByStatus(FineStatus status);
 
     List<Fine> findByBorrowingMemberId(Long memberId);
+
+@Query("SELECT COALESCE(SUM(f.amount), 0) FROM Fine f WHERE f.status = :status")
+BigDecimal getTotalAmountByStatus(@Param("status") FineStatus status);
 }

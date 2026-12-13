@@ -941,3 +941,117 @@ body {
     background-color: rgba(22, 163, 74, 0.1);
     color: #15803D;
 }
+
+/* --------------------------------------------------------------------------
+   11. Dashboard Page (Simple & Minimal)
+   -------------------------------------------------------------------------- */
+.lib-date-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    background-color: var(--lib-surface);
+    color: var(--lib-text);
+    border: 1px solid var(--lib-border);
+}
+
+.lib-kpi-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lib-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lib-shadow-hover);
+}
+
+.lib-quick-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.1rem 0.75rem;
+    border-radius: 12px;
+    background-color: var(--lib-surface-subtle);
+    border: 1px solid var(--lib-border);
+    color: var(--lib-text);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: center;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.lib-quick-tile i {
+    font-size: 1.35rem;
+    color: var(--lib-secondary);
+}
+
+.lib-quick-tile:hover {
+    color: var(--lib-secondary);
+    border-color: rgba(40, 120, 240, 0.35);
+    background-color: var(--lib-surface);
+    transform: translateY(-2px);
+}
+
+.lib-chart-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 200px;
+}
+
+.lib-chart-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: 0.75rem;
+    height: 190px;
+    padding-top: 1rem;
+}
+
+.lib-chart-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+}
+
+.lib-chart-value {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--lib-text);
+    margin-bottom: 0.35rem;
+}
+
+.lib-chart-track {
+    flex: 1;
+    width: 100%;
+    max-width: 38px;
+    display: flex;
+    align-items: flex-end;
+    background-color: var(--lib-surface-subtle);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.lib-chart-bar {
+    width: 100%;
+    background-color: var(--lib-secondary);
+    border-radius: 8px 8px 0 0;
+    transition: height 0.35s ease;
+}
+
+.lib-chart-bar-empty {
+    background-color: var(--lib-border);
+}
+
+.lib-chart-label {
+    font-size: 0.78rem;
+    color: var(--lib-muted);
+    margin-top: 0.45rem;
+}

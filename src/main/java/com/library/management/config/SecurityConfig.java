@@ -38,6 +38,7 @@ public class SecurityConfig {
                     "/api/auth/login",
                     "/",
                     "/home",
+                    "/dashboard",
                     "/login",
                     "/register",
                     "/books/**",

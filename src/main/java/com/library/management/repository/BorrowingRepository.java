@@ -9,6 +9,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
+import com.library.management.enums.BorrowingStatus;
+import java.time.LocalDate;
+
 public interface BorrowingRepository
         extends JpaRepository<Borrowing, Long> {
 
@@ -47,6 +50,12 @@ public interface BorrowingRepository
             String memberEmail,
             String bookTitle,
             String bookIsbn
+    );
+    long countByStatus(BorrowingStatus status);
+
+    long countByStatusAndDueDateBefore(
+        BorrowingStatus status,
+        LocalDate dueDate
     );
 
 }

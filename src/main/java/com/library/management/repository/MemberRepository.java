@@ -3,8 +3,8 @@ package com.library.management.repository;
 
 import com.library.management.entity.Member;
 import org.springframework.data.jpa.repository.JpaRepository;
-import java.util.Optional;
 
+import java.util.Optional;
 import java.util.List;
 
 public interface MemberRepository extends JpaRepository<Member, Long> {
@@ -16,8 +16,9 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     boolean existsByMemberCode(String memberCode);
 
     List<Member> findByMemberCodeContainingIgnoreCaseOrUserFullNameContainingIgnoreCaseOrUserEmailContainingIgnoreCase(
-    String memberCode,
-    String fullName,
-    String email
-);
+            String memberCode,
+            String fullName,
+            String email
+    );
+
 }

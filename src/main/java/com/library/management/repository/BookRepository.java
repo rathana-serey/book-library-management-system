@@ -29,4 +29,6 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     // Find book by ISBN
     Optional<Book> findByIsbn(String isbn);
 
+    long count();
+
 }
