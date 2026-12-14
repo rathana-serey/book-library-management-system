@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 import java.util.List;
+import java.time.LocalDate;
 
 public interface MemberRepository extends JpaRepository<Member, Long> {
 
@@ -21,5 +22,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
             String fullName,
             String email
     );
+
+    long countByMembershipDateBetween(LocalDate start, LocalDate end);
 
 }

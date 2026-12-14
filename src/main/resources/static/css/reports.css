@@ -1,0 +1,75 @@
+.report-date-filter {
+    min-width: 150px;
+    border-radius: 0.75rem;
+}
+
+.report-chart-wrap {
+    position: relative;
+    min-height: 260px;
+}
+
+.report-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1rem;
+}
+
+.report-chart-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--bs-secondary-color);
+}
+
+.report-chart-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.report-book-cover,
+.report-book-placeholder {
+    width: 34px;
+    height: 42px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.report-book-cover {
+    object-fit: cover;
+}
+
+.report-book-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--lib-surface-subtle);
+    color: var(--bs-secondary-color);
+}
+
+@media print {
+    .lib-sidebar,
+    .lib-topbar,
+    #dateFilter,
+    #exportPdfBtn {
+        display: none !important;
+    }
+
+    .lib-main {
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    body,
+    .lib-admin-body {
+        background: #fff !important;
+    }
+
+    .lib-panel {
+        break-inside: avoid;
+        box-shadow: none !important;
+    }
+}
