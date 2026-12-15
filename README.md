@@ -1,0 +1,244 @@
+# Book Library Management System
+
+A web-based library management application built with Spring Boot. It provides a browser interface for library work and a REST API for managing books, members, borrowing records, returns, fines, users, and reports. MySQL stores the application data.
+
+## Contents
+
+- [Features](#features)
+- [Technology stack](#technology-stack)
+- [Application architecture](#application-architecture)
+- [Main workflows](#main-workflows)
+- [Roles and access](#roles-and-access)
+- [Database model](#database-model)
+- [Requirements](#requirements)
+- [Configuration and setup](#configuration-and-setup)
+- [Running the application](#running-the-application)
+- [Web pages](#web-pages)
+- [REST API overview](#rest-api-overview)
+- [Validation and error handling](#validation-and-error-handling)
+- [Tests](#tests)
+- [Project structure](#project-structure)
+
+## Features
+
+- Manage books, ISBNs, categories, authors, publishers, descriptions, and copy counts.
+- Search for books by title or author and browse by category.
+- Register and manage library members and their contact information.
+- Create borrowing records, search and filter them, and update due dates.
+- Process book returns and automatically calculate late-return fines.
+- Record fine payments and view unpaid or paid fines.
+- Manage user accounts, roles, and enabled or disabled status.
+- View dashboard totals and reports for books, borrowings, fines, popular books, and member activity.
+- Authenticate API requests with JSON Web Tokens (JWT).
+
+## Technology stack
+
+| Area | Technology |
+| --- | --- |
+| Language | Java 25 |
+| Application framework | Spring Boot 4.2.0 |
+| Web and API | Spring MVC, Spring WebMVC |
+| Server-rendered pages | Thymeleaf |
+| Persistence | Spring Data JPA and Hibernate |
+| Database | MySQL |
+| Input validation | Jakarta Bean Validation |
+| Security | Spring Security, BCrypt password hashing, JJWT 0.12.6 |
+| Front end | HTML, CSS, JavaScript |
+| Build | Maven and Maven Wrapper |
+
+## Application architecture
+
+The code follows a layered structure:
+
+1. **Web layer:** MVC controllers return Thymeleaf pages. REST controllers under `/api` accept and return JSON.
+2. **Service layer:** Service classes apply business rules, coordinate repository operations, and map entities to response DTOs.
+3. **Repository layer:** Spring Data JPA repositories provide database operations, derived queries, and selected custom report queries.
+4. **Persistence layer:** JPA entities describe the data stored in MySQL and their relationships.
+5. **Presentation layer:** Thymeleaf templates render pages; JavaScript files call APIs and update page content; CSS styles the interface.
+
+Request and response DTOs keep API data separate from the database entities. A global exception handler turns common validation, missing-resource, duplicate-resource, and business-rule errors into HTTP responses.
+
+## Main workflows
+
+### Book management
+
+When a book is created, the system checks that its ISBN is unique and that its category exists. The initial available-copy count is set equal to the total-copy count. When book details are edited, the service preserves the number of copies already on loan and prevents the total-copy count from being reduced below that number.
+
+### Member registration
+
+Registration creates a user with the `MEMBER` role and a linked member profile. Email addresses are normalized to lowercase in the registration flow, and passwords are encoded with BCrypt before being stored. Members receive a generated code in the form `MEM-XXXXXXXX`.
+
+### Borrowing
+
+To create a borrowing, the service checks that the due date is in the future, that the member exists and is active, and that the selected book has an available copy. It then creates a borrowing code in the form `BRW-XXXXXXXX`, records the borrowing date and due date, and decreases the available-copy count.
+
+### Returns and fines
+
+When a book is returned, the system prevents a duplicate return, records the return date, marks the borrowing as returned, and increases the available-copy count. If the return is after the due date, the system creates an unpaid fine using this calculation:
+
+```text
+fine amount = overdue days x 0.50
+```
+
+The project does not specify a currency for this amount. A librarian or administrator can mark an unpaid fine as paid; the payment timestamp is then recorded.
+
+### Dashboard and reports
+
+The dashboard summarizes total books and members, active borrowings, overdue borrowings, and the amount of unpaid fines. Reports include book-copy totals, borrowing trends by month, paid and unpaid fine totals, most borrowed books, and member activity. Several reports accept an optional start and end date; both dates must be supplied together.
+
+## Roles and access
+
+The application defines three roles: `ADMIN`, `LIBRARIAN`, and `MEMBER`. The REST API uses method-level role checks for protected operations.
+
+| Operation | Typical access in the API |
+| --- | --- |
+| Browse books and categories | Admin, librarian, member |
+| Add or update books and categories | Admin, librarian |
+| Delete books, categories, or members | Admin |
+| Manage members and borrowing records | Admin, librarian |
+| View a member's own borrowing and fine records | Member |
+| Process returns and fine payments | Admin, librarian |
+| Manage user accounts | Admin |
+| View reports | Admin |
+
+Login returns a signed JWT with the user's email as its subject and role as a claim. For protected API requests, send it in the HTTP `Authorization` header as `Bearer <token>`. The configured expiration is 86,400,000 milliseconds (24 hours). The login and registration API routes are public. The security configuration also permits the listed browser page routes and static assets; API methods apply their own role checks.
+
+## Database model
+
+Hibernate maps the following entities to database tables:
+
+| Entity / table | Purpose and relationships |
+| --- | --- |
+| `User` / `users` | Login identity, email, encoded password, role, and enabled status. |
+| `Member` / `members` | Library-member code and profile; one-to-one relationship with a user. |
+| `Category` / `categories` | Book classification. A category can be associated with multiple books. |
+| `Book` / `books` | Bibliographic details and total and available copies; each book belongs to a category. |
+| `Borrowing` / `borrowings` | A borrowing code, member, book, dates, and status. |
+| `Fine` / `fines` | Fine amount, overdue days, payment status, and timestamps; one fine is associated with a borrowing. |
+
+Relationships use foreign keys. ISBN, member code, borrowing code, category name, and user email are configured as unique values. Database schema updates are configured through Hibernate's `ddl-auto=update` setting.
+
+## Requirements
+
+- JDK 25
+- MySQL server
+- Maven (optional; the included Maven Wrapper can be used instead)
+
+## Configuration and setup
+
+1. Clone or download this repository and open a terminal in the project directory.
+2. Create the MySQL database:
+
+   ```sql
+   CREATE DATABASE book_library_management;
+   ```
+
+3. Configure database access in `src/main/resources/application.properties`. The current defaults use `localhost:3306`, username `root`, and an empty password. Change the username and password to match your local MySQL setup.
+4. Set `JWT_SECRET` in the environment. The application expects a Base64-encoded signing key of at least 32 bytes. In PowerShell, generate and set one for the current terminal session:
+
+   ```powershell
+   $keyBytes = [byte[]](1..32 | ForEach-Object { Get-Random -Maximum 256 })
+   $env:JWT_SECRET = [Convert]::ToBase64String($keyBytes)
+   ```
+
+   Keep the generated key private. If it changes, tokens signed with the previous key will no longer validate. Set it again in any new terminal session before starting the application.
+
+## Running the application
+
+On Windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+On macOS or Linux:
+
+```bash
+./mvnw spring-boot:run
+```
+
+The server uses port `8080` by default. Open [http://localhost:8080](http://localhost:8080) in a browser. The database tables are created or updated by Hibernate when the application connects to MySQL.
+
+To build a package:
+
+```bash
+./mvnw clean package
+```
+
+On Windows, use `mvnw.cmd` in place of `./mvnw`.
+
+## Web pages
+
+The Thymeleaf templates in `src/main/resources/templates` provide pages for the home screen, login and registration, dashboard, books, categories, members, borrowings, fines, users, and reports. Shared navigation and footer fragments are in `templates/fragments`. Page behavior is implemented in corresponding files under `src/main/resources/static/js`, with styles under `src/main/resources/static/css`.
+
+## REST API overview
+
+All JSON API routes use the `/api` prefix. The main endpoint groups are:
+
+| Endpoint group | Purpose |
+| --- | --- |
+| `/api/auth` | Register a member and log in to obtain a JWT. |
+| `/api/books` | Create, list, view, update, delete, search, and filter books by category. |
+| `/api/categories` | Create, list, view, update, delete, and search categories. |
+| `/api/members` | Create, list, view, update, delete, and search members. |
+| `/api/borrowings` | Create, list, view, search, filter, and update borrowing due dates. Includes member-specific routes. |
+| `/api/returns` | Return a book for a borrowing record. |
+| `/api/fines` | List, view, filter, and pay fines. Includes member-specific routes. |
+| `/api/users` | Search and manage user accounts and account status. |
+| `/api/dashboard` | Retrieve dashboard summary data. |
+| `/api/reports` | Retrieve summaries, book totals, borrowing trends, fine totals, top books, and member activity. |
+
+For example, login is a `POST` request to `/api/auth/login` with a JSON body:
+
+```json
+{
+  "email": "member@example.com",
+  "password": "your-password"
+}
+```
+
+The response contains a token, token type, email, name, and role. Include the returned token in the `Authorization: Bearer <token>` header for protected API calls. Request DTOs and controller mappings in `src/main/java/com/library/management` define the complete request fields and routes.
+
+## Validation and error handling
+
+Request DTOs use Jakarta Validation annotations for required values, email format, string lengths, numeric limits, and future due dates where validation is applied. Service methods also enforce business rules such as unique ISBNs, active membership, available inventory, and valid return or payment state.
+
+Common API responses include `400 Bad Request` for invalid input, `401 Unauthorized` for missing or invalid authentication, `403 Forbidden` for insufficient role access, `404 Not Found` for missing resources, and `409 Conflict` for duplicate resources or conflicting state. Unexpected errors are returned as `500 Internal Server Error` responses.
+
+## Tests
+
+The repository contains tests for application context loading, controllers, a service implementation, and a report repository. Run the test suite with:
+
+```bash
+./mvnw test
+```
+
+Use `mvnw.cmd test` on Windows.
+
+## Project structure
+
+```text
+src/
+|-- main/
+|   |-- java/com/library/management/
+|   |   |-- config/         # Spring and security configuration
+|   |   |-- controller/     # Page and REST controllers
+|   |   |-- dto/            # API request and response objects
+|   |   |-- entity/         # JPA entities
+|   |   |-- enums/          # Roles and status values
+|   |   |-- exception/      # Exceptions and API error handling
+|   |   |-- repository/     # Spring Data repositories
+|   |   |-- security/       # JWT authentication components
+|   |   `-- service/        # Business services and implementations
+|   `-- resources/
+|       |-- static/         # CSS, JavaScript, and images
+|       |-- templates/      # Thymeleaf pages and fragments
+|       `-- application.properties
+`-- test/java/              # Automated tests
+```
+
+## Notes
+
+- `spring.jpa.show-sql=true` is enabled in the current configuration, so Hibernate SQL statements are written to application logs.
+- Change the local database credentials and keep `JWT_SECRET` outside source control when deploying the application.
+- Schema generation is configured for development convenience with `ddl-auto=update`; production deployments should use a deliberate database migration process.
