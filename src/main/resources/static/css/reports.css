@@ -51,6 +51,7 @@
 }
 
 @media print {
+    .toast-container,
     .lib-sidebar,
     .lib-topbar,
     #dateFilter,

@@ -303,13 +303,14 @@ async function saveUser(event) {
         enabled: currentUser?.enabled ?? true
     };
 
-    const url = editingId ? `${USERS_API}/${editingId}` : USERS_API;
+    const isEdit = editingId !== null;
+    const url = isEdit ? `${USERS_API}/${editingId}` : USERS_API;
     const submitBtn = document.getElementById('userSubmitBtn');
     submitBtn.disabled = true;
 
     try {
         const response = await fetch(url, {
-            method: editingId ? 'PUT' : 'POST',
+            method: isEdit ? 'PUT' : 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
@@ -320,9 +321,8 @@ async function saveUser(event) {
         }
 
         userFormModalInstance.hide();
-        showPageAlert(
-            editingId ? 'User updated successfully.' : 'User created successfully.',
-            'success'
+        window.LibToast.success(
+            isEdit ? 'User updated successfully.' : 'User created successfully.'
         );
         await Promise.all([loadSummary(), loadUsers()]);
     } catch (error) {
@@ -353,9 +353,8 @@ async function confirmStatusChange() {
         }
 
         statusUserModalInstance.hide();
-        showPageAlert(
-            statusTargetEnabled ? 'Account enabled.' : 'Account disabled.',
-            'success'
+        window.LibToast.success(
+            statusTargetEnabled ? 'Account enabled.' : 'Account disabled.'
         );
         await Promise.all([loadSummary(), loadUsers()]);
     } catch (error) {

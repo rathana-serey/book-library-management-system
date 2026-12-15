@@ -84,6 +84,93 @@
     };
 })();
 
+/**
+ * Shared Bootstrap toast helper for success and informational UI actions.
+ */
+(function initToastHelper() {
+    const TYPE_CONFIG = {
+        success: {
+            icon: 'bi-check-circle-fill',
+            iconClass: 'text-success'
+        },
+        danger: {
+            icon: 'bi-exclamation-triangle-fill',
+            iconClass: 'text-danger'
+        },
+        warning: {
+            icon: 'bi-exclamation-circle-fill',
+            iconClass: 'text-warning'
+        },
+        info: {
+            icon: 'bi-info-circle-fill',
+            iconClass: 'text-primary'
+        }
+    };
+
+    function ensureToastElement() {
+        let toastEl = document.getElementById('libToast');
+        if (toastEl) {
+            return toastEl;
+        }
+
+        const container = document.createElement('div');
+        container.id = 'libToastContainer';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        container.style.zIndex = '1080';
+        container.innerHTML = `
+            <div id="libToast"
+                 class="toast align-items-center lib-toast border-0"
+                 role="status"
+                 aria-live="polite"
+                 aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center gap-2">
+                        <i id="libToastIcon" class="bi bi-check-circle-fill text-success"></i>
+                        <span id="libToastMessage"></span>
+                    </div>
+                    <button type="button"
+                            class="btn-close me-2 m-auto"
+                            data-bs-dismiss="toast"
+                            aria-label="Close"></button>
+                </div>
+            </div>`;
+        document.body.appendChild(container);
+        return container.querySelector('#libToast');
+    }
+
+    function show(message, type = 'success', delay = 3200) {
+        if (!message || typeof bootstrap === 'undefined') {
+            return;
+        }
+
+        const toastEl = ensureToastElement();
+        const messageEl = document.getElementById('libToastMessage');
+        const iconEl = document.getElementById('libToastIcon');
+        const config = TYPE_CONFIG[type] || TYPE_CONFIG.info;
+
+        messageEl.textContent = message;
+        iconEl.className = `bi ${config.icon} ${config.iconClass}`;
+
+        bootstrap.Toast.getOrCreateInstance(toastEl, { delay }).show();
+    }
+
+    window.LibToast = {
+        show,
+        success(message, delay) {
+            show(message, 'success', delay);
+        },
+        danger(message, delay) {
+            show(message, 'danger', delay);
+        },
+        warning(message, delay) {
+            show(message, 'warning', delay);
+        },
+        info(message, delay) {
+            show(message, 'info', delay);
+        }
+    };
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initAuthUi();

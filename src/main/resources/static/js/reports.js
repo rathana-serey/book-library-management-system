@@ -5,9 +5,14 @@ let borrowingTrendChart = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('dateFilter').addEventListener('change', loadReports);
-    document.getElementById('exportPdfBtn').addEventListener('click', () => window.print());
+    document.getElementById('exportPdfBtn').addEventListener('click', exportReportPdf);
     loadReports();
 });
+
+function exportReportPdf() {
+    window.LibToast.success('PDF export opened.');
+    window.setTimeout(() => window.print(), 150);
+}
 
 async function loadReports() {
     hideError();
