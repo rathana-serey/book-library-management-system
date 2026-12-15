@@ -5,11 +5,8 @@ const PAGE_SIZE = 6;
 let allBooks = [];
 let currentPage = 1;
 let deleteTargetId = null;
-let deleteModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    deleteModalInstance = new bootstrap.Modal(document.getElementById('deleteBookModal'));
-
     bindEvents();
     showFlashMessage();
     await loadCategoriesDropdown();
@@ -17,8 +14,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function bindEvents() {
-    document.getElementById('confirmDeleteBookBtn').addEventListener('click', handleConfirmDelete);
-
     const searchInput = document.getElementById('searchInput');
     const categoryFilter = document.getElementById('categoryFilter');
     const clearBtn = document.getElementById('clearFilterBtn');
@@ -243,19 +238,23 @@ function goToPage(page) {
     renderTable();
 }
 
-function openDeleteModal(id, title) {
+async function openDeleteModal(id, title) {
+    const confirmed = await window.LibConfirm.confirm({
+        title: 'Delete Book',
+        message: `Are you sure you want to delete "${title}"?`,
+        confirmLabel: 'Delete',
+        confirmClass: 'btn-danger'
+    });
+    if (!confirmed) return;
+
     deleteTargetId = id;
-    document.getElementById('deleteBookTitle').textContent = title;
-    deleteModalInstance.show();
+    await handleConfirmDelete();
 }
 
 async function handleConfirmDelete() {
     if (!deleteTargetId) {
         return;
     }
-
-    const confirmBtn = document.getElementById('confirmDeleteBookBtn');
-    confirmBtn.disabled = true;
 
     try {
         const response = await fetch(`${BOOKS_API}/${deleteTargetId}`, {
@@ -267,14 +266,11 @@ async function handleConfirmDelete() {
             throw new Error(errorData.message || 'Failed to delete book.');
         }
 
-        deleteModalInstance.hide();
         showPageAlert('Book deleted successfully.', 'success');
         await applyFilters();
     } catch (error) {
-        deleteModalInstance.hide();
         showPageAlert(error.message, 'danger');
     } finally {
-        confirmBtn.disabled = false;
         deleteTargetId = null;
     }
 }

@@ -171,6 +171,100 @@
     };
 })();
 
+/**
+ * Shared Bootstrap confirmation dialog for destructive or important actions.
+ */
+(function initConfirmHelper() {
+    let activeResolve = null;
+
+    function ensureConfirmModal() {
+        let modalEl = document.getElementById('libConfirmModal');
+        if (modalEl) {
+            return modalEl;
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = `
+            <div class="modal fade"
+                 id="libConfirmModal"
+                 tabindex="-1"
+                 aria-labelledby="libConfirmModalLabel"
+                 aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content lib-modal">
+                        <div class="modal-header border-bottom-0 pb-1">
+                            <h5 class="modal-title fw-bold" id="libConfirmModalLabel">Confirm Action</h5>
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body pt-1">
+                            <p id="libConfirmMessage" class="text-muted mb-0"></p>
+                        </div>
+                        <div class="modal-footer border-top-0 pt-1">
+                            <button type="button"
+                                    class="btn btn-light border btn-sm px-3"
+                                    data-bs-dismiss="modal">Cancel</button>
+                            <button type="button"
+                                    id="libConfirmButton"
+                                    class="btn btn-danger btn-sm px-3">Confirm</button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        document.body.appendChild(wrapper.firstElementChild);
+
+        modalEl = document.getElementById('libConfirmModal');
+        const confirmButton = document.getElementById('libConfirmButton');
+
+        confirmButton.addEventListener('click', () => {
+            if (activeResolve) {
+                const resolve = activeResolve;
+                activeResolve = null;
+                resolve(true);
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        });
+
+        modalEl.addEventListener('hidden.bs.modal', () => {
+            if (activeResolve) {
+                const resolve = activeResolve;
+                activeResolve = null;
+                resolve(false);
+            }
+        });
+
+        return modalEl;
+    }
+
+    function confirm(options = {}) {
+        if (typeof bootstrap === 'undefined') {
+            return Promise.resolve(false);
+        }
+
+        const modalEl = ensureConfirmModal();
+        const titleEl = document.getElementById('libConfirmModalLabel');
+        const messageEl = document.getElementById('libConfirmMessage');
+        const confirmButton = document.getElementById('libConfirmButton');
+
+        titleEl.textContent = options.title || 'Confirm Action';
+        messageEl.textContent = options.message || 'Are you sure?';
+        confirmButton.textContent = options.confirmLabel || 'Confirm';
+        confirmButton.className =
+            `btn ${options.confirmClass || 'btn-danger'} btn-sm px-3`;
+
+        const result = new Promise((resolve) => {
+            activeResolve = resolve;
+        });
+
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        return result;
+    }
+
+    window.LibConfirm = { confirm };
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initAuthUi();

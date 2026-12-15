@@ -2,16 +2,13 @@ const BORROWINGS_API = '/api/borrowings';
 
 let currentBorrowing = null;
 let dueDateModalInstance = null;
-let returnModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     dueDateModalInstance = new bootstrap.Modal(document.getElementById('dueDateModal'));
-    returnModalInstance = new bootstrap.Modal(document.getElementById('returnBookModal'));
 
     document.getElementById('openDueDateBtn').addEventListener('click', openDueDateModal);
     document.getElementById('dueDateForm').addEventListener('submit', handleDueDateSubmit);
     document.getElementById('openReturnBtn').addEventListener('click', openReturnModal);
-    document.getElementById('confirmReturnBtn').addEventListener('click', handleConfirmReturn);
 
     await loadBorrowingDetail();
 });
@@ -157,7 +154,7 @@ async function handleDueDateSubmit(event) {
         dueDateModalInstance.hide();
         showPageAlert('Due date updated successfully.', 'success');
         await loadBorrowingDetail();
-    } catch {
+    } catch (error) {
         const modalAlert = document.getElementById('modalErrorAlert');
         modalAlert.textContent = 'Network error. Please make sure the server is running.';
         modalAlert.classList.remove('d-none');
@@ -166,25 +163,22 @@ async function handleDueDateSubmit(event) {
     }
 }
 
-function openReturnModal() {
+async function openReturnModal() {
     if (!currentBorrowing) return;
 
-    document.getElementById('returnBookTitle').textContent = currentBorrowing.bookTitle || '—';
-    document.getElementById('returnMemberName').textContent = currentBorrowing.memberName || '—';
-    document.getElementById('returnDueDate').textContent = formatDate(currentBorrowing.dueDate);
+    const confirmed = await window.LibConfirm.confirm({
+        title: 'Confirm Book Return',
+        message: `Return "${currentBorrowing.bookTitle}" for ${currentBorrowing.memberName}?`,
+        confirmLabel: 'Confirm Return',
+        confirmClass: 'btn-success'
+    });
+    if (!confirmed) return;
 
-    const errAlert = document.getElementById('returnModalErrorAlert');
-    errAlert.classList.add('d-none');
-    errAlert.textContent = '';
-
-    returnModalInstance.show();
+    await handleConfirmReturn();
 }
 
 async function handleConfirmReturn() {
     if (!currentBorrowing) return;
-
-    const confirmBtn = document.getElementById('confirmReturnBtn');
-    confirmBtn.disabled = true;
 
     try {
         const response = await fetch(`/api/returns/${currentBorrowing.id}`, {
@@ -193,21 +187,14 @@ async function handleConfirmReturn() {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            const errAlert = document.getElementById('returnModalErrorAlert');
-            errAlert.textContent = errorData.message || 'Could not return book.';
-            errAlert.classList.remove('d-none');
-            return;
+            throw new Error(errorData.message || 'Could not return book.');
         }
 
-        returnModalInstance.hide();
         showPageAlert('Book returned successfully.', 'success');
         await loadBorrowingDetail();
-    } catch {
-        const errAlert = document.getElementById('returnModalErrorAlert');
-        errAlert.textContent = 'Network error. Please make sure the server is running.';
-        errAlert.classList.remove('d-none');
+    } catch (error) {
+        showPageAlert(error.message || 'Could not return book.', 'danger');
     } finally {
-        confirmBtn.disabled = false;
     }
 }
 

@@ -8,12 +8,10 @@ let statusTargetId = null;
 let statusTargetEnabled = null;
 let userFormModalInstance = null;
 let viewUserModalInstance = null;
-let statusUserModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     userFormModalInstance = new bootstrap.Modal(document.getElementById('userFormModal'));
     viewUserModalInstance = new bootstrap.Modal(document.getElementById('viewUserModal'));
-    statusUserModalInstance = new bootstrap.Modal(document.getElementById('statusUserModal'));
 
     bindEvents();
     await Promise.all([loadSummary(), loadUsers()]);
@@ -22,7 +20,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 function bindEvents() {
     document.getElementById('openAddUserBtn').addEventListener('click', openAddModal);
     document.getElementById('userForm').addEventListener('submit', saveUser);
-    document.getElementById('confirmStatusBtn').addEventListener('click', confirmStatusChange);
     document.getElementById('userFormModal').addEventListener('hidden.bs.modal', resetUserForm);
 
     const searchInput = document.getElementById('searchInput');
@@ -271,22 +268,22 @@ function openViewModal(id) {
     viewUserModalInstance.show();
 }
 
-function openStatusModal(id) {
+async function openStatusModal(id) {
     const user = allUsers.find((item) => item.id === id);
     if (!user) return;
 
     statusTargetId = id;
     statusTargetEnabled = !user.enabled;
-    const nextStatus = statusTargetEnabled ? 'enable' : 'disable';
-    document.getElementById('statusModalMessage').textContent =
-        `Are you sure you want to ${nextStatus} ${user.fullName}'s account?`;
-    const confirmBtn = document.getElementById('confirmStatusBtn');
-    confirmBtn.textContent = statusTargetEnabled ? 'Enable Account' : 'Disable Account';
-    confirmBtn.className = statusTargetEnabled
-        ? 'btn btn-success px-4'
-        : 'btn btn-danger px-4';
-    document.getElementById('statusModalErrorAlert').classList.add('d-none');
-    statusUserModalInstance.show();
+    const confirmed = await window.LibConfirm.confirm({
+        title: statusTargetEnabled ? 'Enable Account' : 'Disable Account',
+        message: `Are you sure you want to ${statusTargetEnabled ? 'enable' : 'disable'} ${user.fullName}'s account?`,
+        confirmLabel: statusTargetEnabled ? 'Enable Account' : 'Disable Account',
+        confirmClass: statusTargetEnabled ? 'btn-success' : 'btn-danger'
+    });
+
+    if (confirmed) {
+        await confirmStatusChange();
+    }
 }
 
 async function saveUser(event) {
@@ -335,10 +332,6 @@ async function saveUser(event) {
 
 async function confirmStatusChange() {
     if (statusTargetId === null) return;
-    const confirmBtn = document.getElementById('confirmStatusBtn');
-    const errorAlert = document.getElementById('statusModalErrorAlert');
-    confirmBtn.disabled = true;
-    errorAlert.classList.add('d-none');
 
     try {
         const response = await fetch(`${USERS_API}/${statusTargetId}/status`, {
@@ -352,16 +345,15 @@ async function confirmStatusChange() {
             throw new Error(error.message || 'Could not update account status.');
         }
 
-        statusUserModalInstance.hide();
         window.LibToast.success(
             statusTargetEnabled ? 'Account enabled.' : 'Account disabled.'
         );
         await Promise.all([loadSummary(), loadUsers()]);
     } catch (error) {
-        errorAlert.textContent = error.message || 'Could not update account status.';
-        errorAlert.classList.remove('d-none');
-    } finally {
-        confirmBtn.disabled = false;
+        showPageAlert(
+            error.message || 'Could not update account status.',
+            'danger'
+        );
     }
 }
 

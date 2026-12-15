@@ -1,13 +1,9 @@
 const FINES_API = '/api/fines';
 
 let currentFine = null;
-let payModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    payModalInstance = new bootstrap.Modal(document.getElementById('payFineModal'));
-
     document.getElementById('openPayFineBtn').addEventListener('click', openPayModal);
-    document.getElementById('confirmPayFineBtn').addEventListener('click', handleConfirmPay);
 
     await loadFineDetail();
 });
@@ -82,26 +78,22 @@ async function loadFineDetail() {
     }
 }
 
-function openPayModal() {
+async function openPayModal() {
     if (!currentFine) return;
 
-    const days = currentFine.overdueDays ?? 0;
-    document.getElementById('payBorrowingCode').textContent = currentFine.borrowingCode || '—';
-    document.getElementById('payOverdueDays').textContent = `${days} ${days === 1 ? 'day' : 'days'}`;
-    document.getElementById('payAmount').textContent = formatCurrency(currentFine.amount);
+    const confirmed = await window.LibConfirm.confirm({
+        title: 'Confirm Fine Payment',
+        message: `Mark fine ${currentFine.borrowingCode} (${formatCurrency(currentFine.amount)}) as paid?`,
+        confirmLabel: 'Confirm Payment',
+        confirmClass: 'btn-success'
+    });
+    if (!confirmed) return;
 
-    const errAlert = document.getElementById('payModalErrorAlert');
-    errAlert.classList.add('d-none');
-    errAlert.textContent = '';
-
-    payModalInstance.show();
+    await handleConfirmPay();
 }
 
 async function handleConfirmPay() {
     if (!currentFine) return;
-
-    const confirmBtn = document.getElementById('confirmPayFineBtn');
-    confirmBtn.disabled = true;
 
     try {
         const response = await fetch(`${FINES_API}/${currentFine.id}/pay`, {
@@ -110,21 +102,14 @@ async function handleConfirmPay() {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            const errAlert = document.getElementById('payModalErrorAlert');
-            errAlert.textContent = errorData.message || 'Could not process fine payment.';
-            errAlert.classList.remove('d-none');
-            return;
+            throw new Error(errorData.message || 'Could not process fine payment.');
         }
 
-        payModalInstance.hide();
         showPageAlert('Fine marked as paid successfully.', 'success');
         await loadFineDetail();
-    } catch {
-        const errAlert = document.getElementById('payModalErrorAlert');
-        errAlert.textContent = 'Network error. Please make sure the server is running.';
-        errAlert.classList.remove('d-none');
+    } catch (error) {
+        showPageAlert(error.message || 'Could not process fine payment.', 'danger');
     } finally {
-        confirmBtn.disabled = false;
     }
 }
 

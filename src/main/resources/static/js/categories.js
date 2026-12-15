@@ -6,11 +6,9 @@ let currentPage = 1;
 let deleteTargetId = null;
 
 let categoryModalInstance = null;
-let deleteModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     categoryModalInstance = new bootstrap.Modal(document.getElementById('categoryModal'));
-    deleteModalInstance = new bootstrap.Modal(document.getElementById('deleteModal'));
 
     bindEvents();
     loadCategories();
@@ -19,7 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
 function bindEvents() {
     document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
     document.getElementById('categoryForm').addEventListener('submit', handleFormSubmit);
-    document.getElementById('confirmDeleteBtn').addEventListener('click', handleConfirmDelete);
 
     const searchInput = document.getElementById('searchInput');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
@@ -249,19 +246,23 @@ async function handleFormSubmit(event) {
     }
 }
 
-function openDeleteModal(id, name) {
+async function openDeleteModal(id, name) {
+    const confirmed = await window.LibConfirm.confirm({
+        title: 'Delete Category',
+        message: `Are you sure you want to delete "${name}"?`,
+        confirmLabel: 'Delete',
+        confirmClass: 'btn-danger'
+    });
+    if (!confirmed) return;
+
     deleteTargetId = id;
-    document.getElementById('deleteCategoryName').textContent = name;
-    deleteModalInstance.show();
+    await handleConfirmDelete();
 }
 
 async function handleConfirmDelete() {
     if (!deleteTargetId) {
         return;
     }
-
-    const confirmBtn = document.getElementById('confirmDeleteBtn');
-    confirmBtn.disabled = true;
 
     try {
         const response = await fetch(`${API_BASE}/${deleteTargetId}`, {
@@ -273,16 +274,13 @@ async function handleConfirmDelete() {
             throw new Error(errorData.message || 'Failed to delete category.');
         }
 
-        deleteModalInstance.hide();
         showPageAlert('Category deleted successfully.', 'success');
 
         const activeKeyword = document.getElementById('searchInput').value.trim();
         await loadCategories(activeKeyword);
     } catch (error) {
-        deleteModalInstance.hide();
         showPageAlert(error.message, 'danger');
     } finally {
-        confirmBtn.disabled = false;
         deleteTargetId = null;
     }
 }
