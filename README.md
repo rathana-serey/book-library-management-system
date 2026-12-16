@@ -9,6 +9,7 @@ A web-based library management application built with Spring Boot. It provides a
 - [Application architecture](#application-architecture)
 - [Main workflows](#main-workflows)
 - [Roles and access](#roles-and-access)
+- [Portfolio demo walkthrough](#portfolio-demo-walkthrough)
 - [Database model](#database-model)
 - [Requirements](#requirements)
 - [Configuration and setup](#configuration-and-setup)
@@ -82,6 +83,8 @@ fine amount = overdue days x 0.50
 
 The project does not specify a currency for this amount. A librarian or administrator can mark an unpaid fine as paid; the payment timestamp is then recorded.
 
+Active borrowings past their due date are presented as `OVERDUE` in borrowing responses and the UI. This is calculated when borrowing data is returned; it does not automatically change the borrowing status stored in the database. Fines are calculated when a late book is returned, not accrued or created automatically each day.
+
 ### Dashboard and reports
 
 The dashboard summarizes total books and members, active borrowings, overdue borrowings, and the amount of unpaid fines. Reports include book-copy totals, borrowing trends by month, paid and unpaid fine totals, most borrowed books, and member activity. Several reports accept an optional start and end date; both dates must be supplied together.
@@ -92,16 +95,31 @@ The application defines three roles: `ADMIN`, `LIBRARIAN`, and `MEMBER`. The RES
 
 | Operation | Typical access in the API |
 | --- | --- |
-| Browse books and categories | Admin, librarian, member |
-| Add or update books and categories | Admin, librarian |
-| Delete books, categories, or members | Admin |
-| Manage members and borrowing records | Admin, librarian |
-| View a member's own borrowing and fine records | Member |
-| Process returns and fine payments | Admin, librarian |
+| Dashboard | Admin, librarian |
+| View books and categories | Admin, librarian, member |
+| Create or update books and categories | Admin, librarian |
+| Delete books or categories | Admin |
+| Create or update member records | Admin, librarian |
+| Delete member records | Admin |
 | Manage user accounts | Admin |
+| Manage borrowing records and process returns | Admin, librarian |
+| View own borrowing and fine records | Member |
+| View and manage fines / record payments | Admin, librarian |
 | View reports | Admin |
 
 Login returns a signed JWT with the user's email as its subject and role as a claim. For protected API requests, send it in the HTTP `Authorization` header as `Bearer <token>`. The configured expiration is 86,400,000 milliseconds (24 hours). The login and registration API routes are public. The security configuration also permits the listed browser page routes and static assets; API methods apply their own role checks.
+
+### Portfolio demo walkthrough
+
+For a short interview demonstration:
+
+1. Log in as an administrator and show the dashboard, user management, and admin-only reports.
+2. Show book and category management, then create a borrowing for an active member with an available book copy.
+3. Log in as a librarian to demonstrate day-to-day book, member, borrowing, return, and fine-payment tasks without admin-only user or report access.
+4. Log in as a member to show the member-facing borrowing list and personal records.
+5. If demonstrating overdue behavior, use an active borrowing whose due date is before today. The UI/API reports it as `OVERDUE`; the database status is not automatically updated, and a fine is created only when the book is returned late.
+
+Use test accounts and sample data only. Do not publish real credentials, JWT signing keys, database passwords, or personal member information in the repository, screenshots, or a portfolio demo.
 
 ## Database model
 
