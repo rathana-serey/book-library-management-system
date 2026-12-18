@@ -130,8 +130,12 @@ function renderMonthlyChart(borrowings, container) {
     }
 
     const maxCount = Math.max(...months.map((m) => m.count), 1);
+    const totalCount = months.reduce((sum, month) => sum + month.count, 0);
 
     container.innerHTML = `
+        ${totalCount === 0 ? `
+            <div class="text-center text-muted small mb-2">No borrowing data in the last 4 months</div>
+        ` : ''}
         <div class="lib-chart-bars">
             ${months.map((m) => {
                 const heightPct = m.count === 0 ? 4 : Math.max(12, Math.round((m.count / maxCount) * 100));
