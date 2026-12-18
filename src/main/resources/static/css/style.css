@@ -3,18 +3,19 @@
    ========================================================================== */
 
 :root {
-    --lib-primary: #14243D;
-    --lib-primary-light: #1D3254;
-    --lib-secondary: #2878F0;
-    --lib-secondary-hover: #1D64D2;
-    --lib-bg: #F5F7FC;
+    --lib-primary: #142943;
+    --lib-primary-light: #1D365A;
+    --lib-secondary: #2878E8;
+    --lib-secondary-hover: #1D64C7;
+    --lib-bg: #F5F7FA;
     --lib-surface: #FFFFFF;
-    --lib-surface-subtle: #F0F4FB;
-    --lib-text: #14243D;
-    --lib-muted: #5C6B82;
-    --lib-border: rgba(20, 36, 61, 0.08);
-    --lib-shadow: 0 8px 24px rgba(20, 36, 61, 0.06);
-    --lib-shadow-hover: 0 14px 32px rgba(20, 36, 61, 0.11);
+    --lib-surface-subtle: #F4F7FB;
+    --lib-text: #263445;
+    --lib-muted: #6B778C;
+    --lib-danger: #D94848;
+    --lib-border: rgba(38, 52, 69, 0.09);
+    --lib-shadow: 0 6px 18px rgba(20, 41, 67, 0.055);
+    --lib-shadow-hover: 0 12px 28px rgba(20, 41, 67, 0.10);
 }
 
 [data-theme="dark"] {
@@ -44,7 +45,7 @@ body {
    -------------------------------------------------------------------------- */
 .lib-navbar {
     background-color: var(--lib-primary);
-    box-shadow: 0 2px 12px rgba(10, 18, 32, 0.22);
+    box-shadow: 0 2px 8px rgba(10, 18, 32, 0.12);
     padding-top: 0.7rem;
     padding-bottom: 0.7rem;
 }
@@ -89,7 +90,7 @@ body {
 .lib-nav-link.active {
     color: #FFFFFF !important;
     background-color: var(--lib-secondary);
-    box-shadow: 0 4px 12px rgba(40, 120, 240, 0.35);
+    box-shadow: 0 3px 8px rgba(40, 120, 232, 0.20);
 }
 
 .lib-dropdown-menu {
@@ -119,15 +120,15 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #FBBF24;
-    background-color: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    background-color: rgba(40, 120, 232, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .lib-icon-btn:hover {
-    background-color: rgba(255, 255, 255, 0.16);
-    color: #FDE68A;
+    background-color: var(--lib-secondary);
+    color: #FFFFFF;
     transform: translateY(-1px);
 }
 
@@ -143,7 +144,7 @@ body {
     color: #FFFFFF;
     font-weight: 600;
     font-size: 0.94rem;
-    box-shadow: 0 6px 16px rgba(40, 120, 240, 0.35);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
     transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -152,8 +153,8 @@ body {
     background-color: var(--lib-secondary-hover);
     border-color: var(--lib-secondary-hover);
     color: #FFFFFF;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 22px rgba(40, 120, 240, 0.42);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(40, 120, 232, 0.22);
 }
 
 /* --------------------------------------------------------------------------
@@ -256,9 +257,9 @@ body {
 }
 
 .lib-feature-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     box-shadow: var(--lib-shadow-hover);
-    border-color: rgba(40, 120, 240, 0.28);
+    border-color: rgba(40, 120, 232, 0.22);
 }
 
 .lib-feature-icon {
@@ -274,23 +275,23 @@ body {
 }
 
 .lib-icon-blue {
-    background: linear-gradient(135deg, #2878F0, #1D64D2);
-    box-shadow: 0 6px 14px rgba(40, 120, 240, 0.28);
+    background: var(--lib-secondary);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
 }
 
 .lib-icon-green {
-    background: linear-gradient(135deg, #16A34A, #15803D);
-    box-shadow: 0 6px 14px rgba(22, 163, 74, 0.26);
+    background: var(--lib-secondary);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
 }
 
 .lib-icon-amber {
-    background: linear-gradient(135deg, #F59E0B, #D97706);
-    box-shadow: 0 6px 14px rgba(245, 158, 11, 0.26);
+    background: var(--lib-secondary);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
 }
 
 .lib-icon-purple {
-    background: linear-gradient(135deg, #8B5CF6, #6D28D9);
-    box-shadow: 0 6px 14px rgba(139, 92, 246, 0.26);
+    background: var(--lib-secondary);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
 }
 
 .lib-feature-title {
@@ -441,4 +442,635 @@ body {
     .lib-about-card {
         padding: 1.5rem;
     }
+}
+
+
+/* --------------------------------------------------------------------------
+   6. Category / Admin Workspace Layout (Simple & Clean)
+   -------------------------------------------------------------------------- */
+.lib-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.lib-sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    background-color: var(--lib-primary) !important;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lib-sidebar-header {
+    display: flex;
+    align-items: center;
+    padding: 1.15rem 1.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lib-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.15rem 0.9rem;
+}
+
+.lib-side-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.95rem;
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.78);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.lib-side-link:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+}
+
+.lib-side-link.active {
+    background-color: var(--lib-secondary);
+    color: #FFFFFF;
+}
+
+.lib-sidebar-footer {
+    padding: 0.9rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lib-main {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--lib-bg);
+}
+
+.lib-topbar {
+    height: 62px;
+    padding: 0 1.5rem;
+    background-color: var(--lib-surface);
+    border-bottom: 1px solid var(--lib-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.lib-topbar-toggle,
+.lib-topbar-icon-btn {
+    color: var(--lib-text);
+    border: 1px solid var(--lib-border);
+    background-color: var(--lib-surface-subtle);
+    border-radius: 8px;
+}
+
+.lib-user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.38rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    background-color: var(--lib-surface-subtle);
+    color: var(--lib-text);
+    border: 1px solid var(--lib-border);
+}
+
+.lib-page-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    color: var(--lib-secondary);
+    background-color: rgba(40, 120, 240, 0.1);
+}
+
+.lib-panel {
+    background-color: var(--lib-surface);
+    border: 1px solid var(--lib-border);
+    border-radius: 14px;
+    box-shadow: var(--lib-shadow);
+    overflow: hidden;
+}
+
+.lib-panel-border {
+    border-color: var(--lib-border) !important;
+}
+
+.lib-search-icon {
+    background-color: var(--lib-surface-subtle);
+    border-color: var(--lib-border);
+    color: var(--lib-muted);
+}
+
+.lib-search-input {
+    border-color: var(--lib-border);
+    background-color: var(--lib-surface);
+    color: var(--lib-text);
+}
+
+.lib-search-input:focus {
+    box-shadow: none;
+    border-color: var(--lib-secondary);
+}
+
+.lib-count-badge {
+    background-color: var(--lib-surface-subtle);
+    color: var(--lib-muted);
+    font-weight: 500;
+    padding: 0.45rem 0.75rem;
+    border-radius: 8px;
+}
+
+.lib-table thead th {
+    background-color: var(--lib-surface-subtle);
+    color: var(--lib-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--lib-border);
+    padding: 0.85rem 1rem;
+}
+
+.lib-table tbody td {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--lib-border);
+    color: var(--lib-text);
+    font-size: 0.92rem;
+}
+
+.lib-table tbody tr:hover {
+    background-color: var(--lib-surface-subtle);
+}
+
+.lib-cat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--lib-surface-subtle);
+    color: var(--lib-secondary);
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.lib-action-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+
+.lib-modal {
+    background-color: var(--lib-surface);
+    color: var(--lib-text);
+    border: 1px solid var(--lib-border);
+    border-radius: 14px;
+}
+
+.pagination .page-link {
+    color: var(--lib-text);
+    border-color: var(--lib-border);
+    background-color: var(--lib-surface);
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--lib-secondary);
+    border-color: var(--lib-secondary);
+    color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   7. Books Page Additions (Simple & Neutral)
+   -------------------------------------------------------------------------- */
+.lib-book-cover {
+    width: 38px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--lib-border);
+    background-color: var(--lib-surface-subtle);
+}
+
+.lib-book-cover-placeholder {
+    width: 38px;
+    height: 50px;
+    border-radius: 6px;
+    border: 1px solid var(--lib-border);
+    background-color: var(--lib-surface-subtle);
+    color: var(--lib-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.lib-category-pill {
+    display: inline-block;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    background-color: var(--lib-surface-subtle);
+    color: var(--lib-text);
+    border: 1px solid var(--lib-border);
+}
+
+.lib-stock-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.lib-stock-ok {
+    background-color: rgba(22, 163, 74, 0.12);
+    color: #15803D;
+}
+
+.lib-stock-empty {
+    background-color: rgba(220, 38, 38, 0.12);
+    color: #B91C1C;
+}
+.lib-status-borrowed {
+    background-color: rgba(40, 120, 240, 0.12);
+    color: #1D64D2;
+}
+
+/* --------------------------------------------------------------------------
+   9. Auth Pages (Split-Screen Login & Register)
+   -------------------------------------------------------------------------- */
+.lib-auth-body {
+    background-color: var(--lib-surface);
+    min-height: 100vh;
+}
+
+.lib-auth-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.lib-auth-form-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.75rem 2rem;
+    background-color: var(--lib-surface);
+}
+
+.lib-auth-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 460px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.lib-auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.lib-auth-brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    color: var(--lib-secondary);
+    line-height: 1;
+}
+
+.lib-auth-brand-text {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--lib-text);
+    letter-spacing: -0.02em;
+}
+
+.lib-auth-form-container {
+    width: 100%;
+    max-width: 400px;
+    margin: 2rem auto;
+}
+
+.lib-auth-heading {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--lib-text);
+    letter-spacing: -0.02em;
+}
+
+.lib-auth-subheading {
+    font-size: 0.92rem;
+    color: var(--lib-muted);
+    line-height: 1.5;
+}
+
+.lib-auth-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--lib-text);
+    margin-bottom: 0.4rem;
+}
+
+.lib-auth-input {
+    padding: 0.72rem 0.95rem;
+    border-radius: 10px;
+    border: 1px solid rgba(20, 36, 61, 0.16);
+    background-color: var(--lib-surface);
+    color: var(--lib-text);
+    font-size: 0.94rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="dark"] .lib-auth-input {
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.lib-auth-input:focus {
+    background-color: var(--lib-surface);
+    color: var(--lib-text);
+    border-color: var(--lib-secondary);
+    box-shadow: 0 0 0 0.2rem rgba(40, 120, 240, 0.15);
+}
+
+.lib-password-field {
+    position: relative;
+}
+
+.lib-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.65rem;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--lib-muted);
+    padding: 0.25rem 0.4rem;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.lib-password-toggle:hover {
+    color: var(--lib-text);
+}
+
+.lib-password-field ~ .invalid-feedback {
+    display: none;
+}
+
+.lib-password-field.has-invalid ~ .invalid-feedback {
+    display: block;
+}
+
+.lib-auth-submit {
+    padding: 0.75rem 1.25rem;
+    border-radius: 10px;
+    background-color: #1F579C;
+    border-color: #1F579C;
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 0.96rem;
+    box-shadow: 0 6px 16px rgba(31, 87, 156, 0.24);
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.lib-auth-submit:hover,
+.lib-auth-submit:focus {
+    background-color: var(--lib-primary);
+    border-color: var(--lib-primary);
+    color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px rgba(20, 36, 61, 0.28);
+}
+
+.lib-auth-link {
+    color: var(--lib-secondary);
+}
+
+.lib-auth-link:hover {
+    color: var(--lib-secondary-hover);
+    text-decoration: underline !important;
+}
+
+.lib-auth-link-muted {
+    color: var(--lib-muted);
+}
+
+.lib-auth-link-muted:hover {
+    color: var(--lib-secondary);
+}
+
+.lib-auth-footer {
+    max-width: 460px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.lib-auth-visual {
+    flex: 1;
+    position: relative;
+    background-color: var(--lib-primary);
+    background-image: url('/images/auth-library.jpg');
+    background-size: cover;
+    background-position: center;
+}
+
+.lib-auth-visual-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(20, 36, 61, 0.1) 0%,
+        rgba(20, 36, 61, 0.35) 100%
+    );
+}
+
+@media (max-width: 575.98px) {
+    .lib-auth-form-panel {
+        padding: 1.25rem 1.25rem;
+    }
+
+    .lib-auth-heading {
+        font-size: 1.55rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   10. Fines Summary Icon Variants
+   -------------------------------------------------------------------------- */
+.lib-stat-icon-unpaid,
+.lib-stat-icon-paid {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+}
+
+.lib-stat-icon-unpaid {
+    background-color: rgba(220, 38, 38, 0.1);
+    color: #B91C1C;
+}
+
+.lib-stat-icon-paid {
+    background-color: rgba(22, 163, 74, 0.1);
+    color: #15803D;
+}
+
+.lib-stat-icon-overdue {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    background-color: rgba(217, 72, 72, 0.10);
+    color: var(--lib-danger);
+}
+
+/* --------------------------------------------------------------------------
+   11. Dashboard Page (Simple & Minimal)
+   -------------------------------------------------------------------------- */
+.lib-date-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    background-color: var(--lib-surface);
+    color: var(--lib-text);
+    border: 1px solid var(--lib-border);
+}
+
+.lib-kpi-card {
+    min-height: 118px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lib-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lib-shadow-hover);
+}
+
+.lib-quick-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.1rem 0.75rem;
+    min-height: 82px;
+    border-radius: 12px;
+    background-color: var(--lib-surface);
+    border: 1px solid var(--lib-border);
+    color: var(--lib-text);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: center;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.lib-quick-tile i {
+    font-size: 1.35rem;
+    color: var(--lib-secondary);
+}
+
+.lib-quick-tile:hover {
+    color: var(--lib-secondary);
+    border-color: rgba(40, 120, 240, 0.35);
+    background-color: var(--lib-surface);
+    transform: translateY(-2px);
+}
+
+.lib-chart-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 200px;
+}
+
+.lib-chart-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: 0.75rem;
+    height: 190px;
+    padding: 1rem 0.25rem 0;
+    border-bottom: 1px solid var(--lib-border);
+    background-image: linear-gradient(to top, transparent 24.8%, var(--lib-border) 25%, transparent 25.2%,
+        transparent 49.8%, var(--lib-border) 50%, transparent 50.2%,
+        transparent 74.8%, var(--lib-border) 75%, transparent 75.2%);
+}
+
+.lib-chart-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+}
+
+.lib-chart-value {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--lib-text);
+    margin-bottom: 0.35rem;
+}
+
+.lib-chart-track {
+    flex: 1;
+    width: 100%;
+    max-width: 38px;
+    display: flex;
+    align-items: flex-end;
+    background-color: var(--lib-surface-subtle);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.lib-chart-bar {
+    width: 100%;
+    background-color: var(--lib-secondary);
+    border-radius: 8px 8px 0 0;
+    transition: height 0.35s ease;
+}
+
+.lib-chart-bar-empty {
+    background-color: #CBD4DF;
+}
+
+.lib-chart-label {
+    font-size: 0.78rem;
+    color: var(--lib-muted);
+    margin-top: 0.45rem;
 }

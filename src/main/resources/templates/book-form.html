@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${bookId != null} ? 'Edit Book - Book Library' : 'Add Book - Book Library'">Book Form</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="lib-admin-body">
+
+<div class="lib-layout">
+    <!-- Left Sidebar -->
+    <aside th:replace="~{fragments/sidebar :: sidebar(${activePage})}"></aside>
+
+    <!-- Main Workspace -->
+    <div class="lib-main">
+        <header class="lib-topbar">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn lib-topbar-toggle d-lg-none" type="button"
+                        data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu"
+                        aria-controls="sidebarMenu" aria-label="Open menu">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+                <span class="text-muted small d-none d-sm-inline">Library Administration</span>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="themeToggleBtn"
+                        class="btn lib-topbar-icon-btn"
+                        title="Toggle color theme"
+                        aria-label="Toggle color theme">
+                    <i class="bi bi-sun-fill" id="themeToggleIcon"></i>
+                </button>
+                <span class="lib-user-pill">
+                    <i class="bi bi-person-circle"></i>
+                    <span>Admin</span>
+                </span>
+            </div>
+        </header>
+
+        <main class="container-fluid px-3 px-md-4 py-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="lib-page-icon" aria-hidden="true">
+                        <i class="bi bi-journal-plus" th:if="${bookId == null}"></i>
+                        <i class="bi bi-pencil-square" th:if="${bookId != null}"></i>
+                    </div>
+                    <div>
+                        <h1 class="h3 fw-bold mb-0"
+                            th:text="${bookId != null} ? 'Edit Book' : 'Add New Book'">Add New Book</h1>
+                        <p class="text-muted small mb-0"
+                           th:text="${bookId != null} ? 'Update book catalog details' : 'Add a new book to the library catalog'">
+                            Add a new book to the library catalog
+                        </p>
+                    </div>
+                </div>
+
+                <a th:href="@{/books}" class="btn btn-outline-secondary rounded-3 px-3 py-2">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Books
+                </a>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-lg-9">
+                    <div class="lib-panel p-4">
+                        <div id="editMetaRow" class="d-none flex-wrap align-items-center gap-3 pb-3 mb-3 border-bottom lib-panel-border">
+                            <span class="small text-muted">
+                                Available Copies: <strong id="metaAvailableCopies">—</strong>
+                            </span>
+                            <span class="small text-muted">
+                                Last Updated: <strong id="metaUpdatedAt">—</strong>
+                            </span>
+                        </div>
+
+                        <div id="formErrorAlert" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+                        <form id="bookForm" th:attr="data-book-id=${bookId}" novalidate>
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label for="bookTitle" class="form-label fw-medium">
+                                        Title <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" id="bookTitle" class="form-control" maxlength="200"
+                                           placeholder="Enter book title..." required>
+                                    <div class="invalid-feedback" id="titleErrorFeedback">Book title is required.</div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="bookIsbn" class="form-label fw-medium">
+                                        ISBN <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" id="bookIsbn" class="form-control" maxlength="20"
+                                           placeholder="e.g. 978-0132350884" required>
+                                    <div class="invalid-feedback" id="isbnErrorFeedback">ISBN is required.</div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="bookAuthor" class="form-label fw-medium">
+                                        Author <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" id="bookAuthor" class="form-control" maxlength="150"
+                                           placeholder="Enter author name..." required>
+                                    <div class="invalid-feedback" id="authorErrorFeedback">Author is required.</div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="bookCategoryId" class="form-label fw-medium">
+                                        Category <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="bookCategoryId" class="form-select" required>
+                                        <option value="">Select category...</option>
+                                    </select>
+                                    <div class="invalid-feedback" id="categoryErrorFeedback">Category is required.</div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="bookTotalCopies" class="form-label fw-medium">
+                                        Total Copies <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" id="bookTotalCopies" class="form-control" min="0"
+                                           placeholder="e.g. 10" required>
+                                    <div class="invalid-feedback" id="totalCopiesErrorFeedback">Total copies must be 0 or more.</div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="bookPublisher" class="form-label fw-medium">Publisher</label>
+                                    <input type="text" id="bookPublisher" class="form-control" maxlength="150"
+                                           placeholder="Optional">
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="bookPublicationYear" class="form-label fw-medium">Publication Year</label>
+                                    <input type="number" id="bookPublicationYear" class="form-control" min="1000" max="2100"
+                                           placeholder="e.g. 2024">
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="bookCoverImageUrl" class="form-label fw-medium">Cover Image URL</label>
+                                    <input type="text" id="bookCoverImageUrl" class="form-control" maxlength="500"
+                                           placeholder="https://example.com/cover.jpg or /images/cover.jpg (optional)">
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="bookDescription" class="form-label fw-medium">Description</label>
+                                    <textarea id="bookDescription" class="form-control" rows="3" maxlength="1000"
+                                              placeholder="Short summary (optional)..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top lib-panel-border">
+                                <a th:href="@{/books}" class="btn btn-light border px-4">Cancel</a>
+                                <button type="submit" id="saveBookBtn" class="btn lib-btn-primary px-4">
+                                    <i class="bi bi-floppy me-1"></i>
+                                    <span th:text="${bookId != null} ? 'Update Book' : 'Save Book'">Save Book</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Toast for placeholder sidebar links -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="comingSoonToast" class="toast align-items-center lib-toast border-0" role="alert" aria-live="polite" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body d-flex align-items-center gap-2">
+                <i class="bi bi-info-circle-fill text-primary"></i>
+                <span id="comingSoonToastMessage">This module is coming soon.</span>
+            </div>
+            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+<script th:src="@{/js/book-form.js}"></script>
+</body>
+</html>

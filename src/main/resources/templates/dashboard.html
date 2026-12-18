@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Book Library Management System</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="lib-admin-body">
+
+<div class="lib-layout">
+    <!-- Left Sidebar -->
+    <aside th:replace="~{fragments/sidebar :: sidebar(${activePage})}"></aside>
+
+    <!-- Main Workspace -->
+    <div class="lib-main">
+        <header class="lib-topbar">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn lib-topbar-toggle d-lg-none" type="button"
+                        data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu"
+                        aria-controls="sidebarMenu" aria-label="Open menu">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+                <span class="text-muted small d-none d-sm-inline">Library Administration</span>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="themeToggleBtn"
+                        class="btn lib-topbar-icon-btn"
+                        title="Toggle color theme"
+                        aria-label="Toggle color theme">
+                    <i class="bi bi-sun-fill" id="themeToggleIcon"></i>
+                </button>
+                <span class="lib-user-pill">
+                    <i class="bi bi-person-circle"></i>
+                    <span>Admin</span>
+                </span>
+            </div>
+        </header>
+
+        <main class="container-fluid px-3 px-md-4 py-4">
+            <!-- Page Header -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="lib-page-icon" aria-hidden="true">
+                        <i class="bi bi-bar-chart-line"></i>
+                    </div>
+                    <div>
+                        <h1 class="h3 fw-bold mb-0">Dashboard</h1>
+                        <p class="text-muted small mb-0" id="dashboardGreeting">
+                            Welcome back! Here's the overview of your library.
+                        </p>
+                    </div>
+                </div>
+
+                <span class="lib-date-pill">
+                    <i class="bi bi-calendar3 text-primary"></i>
+                    <span id="todayDateLabel">—</span>
+                </span>
+            </div>
+
+            <!-- Error Alert -->
+            <div id="pageAlert" class="alert d-none align-items-center justify-content-between mb-3" role="alert">
+                <span id="pageAlertMessage"></span>
+                <button type="button" class="btn-close" aria-label="Close" onclick="hidePageAlert()"></button>
+            </div>
+
+            <!-- Row 1: 4 Clean KPI Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="lib-panel lib-kpi-card p-3 h-100">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <div class="lib-detail-label mb-1">Total Books</div>
+                                <div class="h3 fw-bold mb-0" id="kpiTotalBooks">—</div>
+                            </div>
+                            <span class="lib-page-icon" aria-hidden="true">
+                                <i class="bi bi-book"></i>
+                            </span>
+                        </div>
+                        <div class="small text-muted mt-2">Books in library catalog</div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="lib-panel lib-kpi-card p-3 h-100">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <div class="lib-detail-label mb-1">Total Members</div>
+                                <div class="h3 fw-bold mb-0" id="kpiTotalMembers">—</div>
+                            </div>
+                            <span class="lib-page-icon" aria-hidden="true">
+                                <i class="bi bi-people"></i>
+                            </span>
+                        </div>
+                        <div class="small text-muted mt-2">Registered library members</div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="lib-panel lib-kpi-card p-3 h-100">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <div class="lib-detail-label mb-1">Active Borrowings</div>
+                                <div class="h3 fw-bold mb-0" id="kpiActiveBorrowings">—</div>
+                            </div>
+                            <span class="lib-page-icon" aria-hidden="true">
+                                <i class="bi bi-arrow-left-right"></i>
+                            </span>
+                        </div>
+                        <div class="small text-muted mt-2">Currently checked out</div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="lib-panel lib-kpi-card p-3 h-100">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <div class="lib-detail-label mb-1">Overdue Books</div>
+                                <div class="h3 fw-bold mb-0" id="kpiOverdueBooks">—</div>
+                            </div>
+                            <span class="lib-stat-icon-overdue" aria-hidden="true">
+                                <i class="bi bi-exclamation-circle"></i>
+                            </span>
+                        </div>
+                        <div class="small text-muted mt-2">Past due date</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Fine Summary + Quick Actions -->
+            <div class="row g-3 mb-4">
+                <div class="col-lg-6">
+                    <div class="lib-panel p-4 h-100 d-flex flex-column justify-content-between">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-cash-coin text-primary fs-5"></i>
+                                <h2 class="h5 fw-bold mb-0">Fine Summary</h2>
+                            </div>
+                            <span class="lib-count-badge small">Unpaid</span>
+                        </div>
+
+                        <div class="my-2">
+                            <div class="display-6 fw-bold mb-1" id="kpiUnpaidFineAmount">$0.00</div>
+                            <p class="text-muted small mb-0">Total Unpaid Fine Amount</p>
+                        </div>
+
+                        <div class="mt-3 pt-2">
+                            <a th:href="@{/fines}" class="btn btn-outline-primary btn-sm rounded-3 px-3 py-2">
+                                View Fines <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="lib-panel p-4 h-100">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-lightning-charge text-primary fs-5"></i>
+                            <h2 class="h5 fw-bold mb-0">Quick Actions</h2>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <a th:href="@{/books}" class="lib-quick-tile">
+                                    <i class="bi bi-book"></i>
+                                    <span>Manage Books</span>
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a th:href="@{/members}" class="lib-quick-tile">
+                                    <i class="bi bi-people"></i>
+                                    <span>Manage Members</span>
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a th:href="@{/borrowings}" class="lib-quick-tile">
+                                    <i class="bi bi-arrow-left-right"></i>
+                                    <span>Manage Borrowings</span>
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a th:href="@{/fines}" class="lib-quick-tile">
+                                    <i class="bi bi-cash-coin"></i>
+                                    <span>Manage Fines</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 3: Recent Borrowings + Monthly Borrowing Chart -->
+            <div class="row g-3">
+                <div class="col-lg-8">
+                    <div class="lib-panel h-100">
+                        <div class="d-flex align-items-center justify-content-between p-3 border-bottom lib-panel-border">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-clock-history text-primary"></i>
+                                <h2 class="h6 fw-bold mb-0">Recent Borrowings</h2>
+                            </div>
+                            <a th:href="@{/borrowings}" class="small text-decoration-none fw-medium">
+                                View All <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table lib-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 48px;">#</th>
+                                        <th>Member</th>
+                                        <th>Book</th>
+                                        <th style="width: 120px;">Borrow Date</th>
+                                        <th style="width: 120px;">Due Date</th>
+                                        <th class="text-center" style="width: 110px;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentBorrowingsBody">
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4 text-muted">
+                                            Loading recent borrowings...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="lib-panel p-3 h-100 d-flex flex-column">
+                        <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom lib-panel-border">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-bar-chart text-primary"></i>
+                                <h2 class="h6 fw-bold mb-0">Library Statistics</h2>
+                            </div>
+                            <span class="small text-muted">Last 4 months</span>
+                        </div>
+
+                        <div id="monthlyChartContainer" class="lib-chart-wrap flex-grow-1">
+                            <div class="text-center text-muted small my-auto">Loading chart...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Toast for placeholder sidebar links -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="comingSoonToast" class="toast align-items-center lib-toast border-0" role="alert" aria-live="polite" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body d-flex align-items-center gap-2">
+                <i class="bi bi-info-circle-fill text-primary"></i>
+                <span id="comingSoonToastMessage">This module is coming soon.</span>
+            </div>
+            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

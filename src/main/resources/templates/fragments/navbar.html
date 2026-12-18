@@ -24,11 +24,11 @@
         <!-- Navigation Links -->
         <div class="collapse navbar-collapse" id="mainNavbar">
             <ul class="navbar-nav mx-auto align-items-lg-center gap-1 gap-lg-2 my-3 my-lg-0">
-                <li class="nav-item">
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN">
                     <a class="nav-link lib-nav-link"
-                       th:classappend="${activePage == 'home'} ? ' active' : ''"
-                       th:href="@{/}">
-                        <i class="bi bi-house-door-fill me-1"></i> Home
+                       th:classappend="${activePage == 'home' or activePage == 'dashboard'} ? ' active' : ''"
+                       th:href="@{/dashboard}">
+                        <i class="bi bi-speedometer2 me-1"></i> Dashboard
                     </a>
                 </li>
 
@@ -41,47 +41,61 @@
                     </a>
                     <ul class="dropdown-menu lib-dropdown-menu" aria-labelledby="booksDropdown">
                         <li>
-                            <a class="dropdown-item" href="#features" data-coming-soon="Books Catalog">
+                            <a class="dropdown-item" th:href="@{/books}">
                                 <i class="bi bi-journals me-2 text-primary"></i>Browse All Books
                             </a>
                         </li>
-                        <li>
+                        <li data-role="ADMIN,LIBRARIAN">
                             <a class="dropdown-item" href="#features" data-coming-soon="Add New Book">
                                 <i class="bi bi-plus-circle me-2 text-primary"></i>Add New Book
                             </a>
                         </li>
-                        <li>
-                            <a class="dropdown-item" href="#features" data-coming-soon="Borrowing Records">
+                        <li data-role="ADMIN,LIBRARIAN">
+                            <a class="dropdown-item" th:href="@{/borrowings}">
                                 <i class="bi bi-arrow-left-right me-2 text-primary"></i>Borrow &amp; Return
                             </a>
                         </li>
                     </ul>
                 </li>
 
-                <li class="nav-item">
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
                     <a class="nav-link lib-nav-link"
                        th:classappend="${activePage == 'categories'} ? ' active' : ''"
-                       href="#features" data-coming-soon="Categories">
+                       th:href="@{/categories}">
                         <i class="bi bi-grid-fill me-1"></i> Categories
                     </a>
                 </li>
 
-                <li class="nav-item">
+                <li class="nav-item" data-role="ADMIN">
                     <a class="nav-link lib-nav-link"
-                       th:classappend="${activePage == 'members'} ? ' active' : ''"
-                       href="#features" data-coming-soon="Members">
-                        <i class="bi bi-people-fill me-1"></i> Members
+                       th:classappend="${activePage == 'users'} ? ' active' : ''"
+                       th:href="@{/users}">
+                        <i class="bi bi-people-fill me-1"></i> Users
+                    </a>
+                </li>
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
+                    <a class="nav-link lib-nav-link"
+                       th:classappend="${activePage == 'borrowings'} ? ' active' : ''"
+                       th:href="@{/borrowings}">
+                        <i class="bi bi-arrow-left-right me-1"></i> Borrowings
+                    </a>
+                </li>
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
+                    <a class="nav-link lib-nav-link"
+                       th:classappend="${activePage == 'fines'} ? ' active' : ''"
+                       th:href="@{/fines}">
+                        <i class="bi bi-cash-coin me-1"></i> Fines
                     </a>
                 </li>
 
                 <li class="nav-item">
-                    <a class="nav-link lib-nav-link" href="#about">
+                    <a class="nav-link lib-nav-link" th:href="@{/#about}">
                         <i class="bi bi-info-circle me-1"></i> About
                     </a>
                 </li>
             </ul>
 
-            <!-- Right Actions: Theme Toggle & Login -->
+            <!-- Right Actions: Theme Toggle, Auth & Logout -->
             <div class="d-flex align-items-center gap-2 pb-2 pb-lg-0">
                 <button type="button" id="themeToggleBtn"
                         class="btn lib-icon-btn"
@@ -90,8 +104,18 @@
                     <i class="bi bi-sun-fill" id="themeToggleIcon"></i>
                 </button>
                 <span class="lib-nav-divider d-none d-lg-inline-block" aria-hidden="true"></span>
-                <a href="#login" class="btn lib-btn-primary rounded-pill px-4" data-coming-soon="Login">
+                <span id="navUserBadge" class="text-white-50 small d-none align-items-center gap-1 me-1">
+                    <i class="bi bi-person-circle text-primary"></i>
+                    <span id="navUserName" class="text-white fw-medium">User</span>
+                </span>
+                <a id="navLoginBtn" th:href="@{/login}" class="btn lib-btn-primary rounded-pill px-3">
                     <i class="bi bi-person-fill me-1"></i> Login
+                </a>
+                <a id="navRegisterBtn" th:href="@{/register}" class="btn btn-outline-light rounded-pill px-3">
+                    <i class="bi bi-person-plus me-1"></i> Register
+                </a>
+                <a id="navLogoutBtn" href="#logout" data-logout class="btn btn-outline-light rounded-pill px-3 d-none">
+                    <i class="bi bi-box-arrow-right me-1"></i> Logout
                 </a>
             </div>
         </div>
