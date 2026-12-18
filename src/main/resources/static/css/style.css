@@ -45,7 +45,7 @@ body {
    -------------------------------------------------------------------------- */
 .lib-navbar {
     background-color: var(--lib-primary);
-    box-shadow: 0 2px 12px rgba(10, 18, 32, 0.22);
+    box-shadow: 0 2px 8px rgba(10, 18, 32, 0.12);
     padding-top: 0.7rem;
     padding-bottom: 0.7rem;
 }
@@ -90,7 +90,7 @@ body {
 .lib-nav-link.active {
     color: #FFFFFF !important;
     background-color: var(--lib-secondary);
-    box-shadow: 0 4px 12px rgba(40, 120, 240, 0.35);
+    box-shadow: 0 3px 8px rgba(40, 120, 232, 0.20);
 }
 
 .lib-dropdown-menu {
@@ -120,15 +120,15 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #FBBF24;
-    background-color: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    background-color: rgba(40, 120, 232, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .lib-icon-btn:hover {
-    background-color: rgba(255, 255, 255, 0.16);
-    color: #FDE68A;
+    background-color: var(--lib-secondary);
+    color: #FFFFFF;
     transform: translateY(-1px);
 }
 
@@ -144,7 +144,7 @@ body {
     color: #FFFFFF;
     font-weight: 600;
     font-size: 0.94rem;
-    box-shadow: 0 6px 16px rgba(40, 120, 240, 0.35);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
     transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -153,8 +153,8 @@ body {
     background-color: var(--lib-secondary-hover);
     border-color: var(--lib-secondary-hover);
     color: #FFFFFF;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 22px rgba(40, 120, 240, 0.42);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(40, 120, 232, 0.22);
 }
 
 /* --------------------------------------------------------------------------
@@ -257,9 +257,9 @@ body {
 }
 
 .lib-feature-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     box-shadow: var(--lib-shadow-hover);
-    border-color: rgba(40, 120, 240, 0.28);
+    border-color: rgba(40, 120, 232, 0.22);
 }
 
 .lib-feature-icon {
@@ -275,23 +275,23 @@ body {
 }
 
 .lib-icon-blue {
-    background: linear-gradient(135deg, #2878F0, #1D64D2);
-    box-shadow: 0 6px 14px rgba(40, 120, 240, 0.28);
+    background: var(--lib-secondary);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
 }
 
 .lib-icon-green {
-    background: linear-gradient(135deg, #16A34A, #15803D);
-    box-shadow: 0 6px 14px rgba(22, 163, 74, 0.26);
+    background: var(--lib-secondary);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
 }
 
 .lib-icon-amber {
-    background: linear-gradient(135deg, #F59E0B, #D97706);
-    box-shadow: 0 6px 14px rgba(245, 158, 11, 0.26);
+    background: var(--lib-secondary);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
 }
 
 .lib-icon-purple {
-    background: linear-gradient(135deg, #8B5CF6, #6D28D9);
-    box-shadow: 0 6px 14px rgba(139, 92, 246, 0.26);
+    background: var(--lib-secondary);
+    box-shadow: 0 4px 10px rgba(40, 120, 232, 0.16);
 }
 
 .lib-feature-title {
