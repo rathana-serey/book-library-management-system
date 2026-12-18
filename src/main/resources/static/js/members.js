@@ -4,18 +4,14 @@ const PAGE_SIZE = 6;
 let allMembers = [];
 let currentPage = 1;
 let deleteTargetId = null;
-let deleteModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    deleteModalInstance = new bootstrap.Modal(document.getElementById('deleteMemberModal'));
     bindEvents();
     showFlashMessage();
     await loadMembers();
 });
 
 function bindEvents() {
-    document.getElementById('confirmDeleteMemberBtn').addEventListener('click', handleConfirmDelete);
-
     const searchInput = document.getElementById('searchInput');
     const statusFilter = document.getElementById('statusFilter');
     const clearBtn = document.getElementById('clearFilterBtn');
@@ -110,6 +106,8 @@ function renderTable() {
 
     const startIndex = (currentPage - 1) * PAGE_SIZE;
     const pageItems = allMembers.slice(startIndex, startIndex + PAGE_SIZE);
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    const canDelete = role === 'ADMIN';
 
     tbody.innerHTML = pageItems.map((member, index) => `
         <tr>
@@ -132,12 +130,12 @@ function renderTable() {
                        title="Edit">
                         <i class="bi bi-pencil"></i>
                     </a>
-                    <button type="button"
+                    ${canDelete ? `<button type="button"
                             class="btn btn-outline-danger btn-sm lib-action-btn"
                             title="Delete"
                             onclick="openDeleteModal(${member.id}, '${escapeJs(member.fullName)}')">
                         <i class="bi bi-trash"></i>
-                    </button>
+                    </button>` : ''}
                 </div>
             </td>
         </tr>
@@ -204,19 +202,23 @@ function goToPage(page) {
     renderTable();
 }
 
-function openDeleteModal(id, fullName) {
+async function openDeleteModal(id, fullName) {
+    const confirmed = await window.LibConfirm.confirm({
+        title: 'Delete Member',
+        message: `Are you sure you want to delete "${fullName}"?`,
+        confirmLabel: 'Delete',
+        confirmClass: 'btn-danger'
+    });
+    if (!confirmed) return;
+
     deleteTargetId = id;
-    document.getElementById('deleteMemberName').textContent = fullName;
-    deleteModalInstance.show();
+    await handleConfirmDelete();
 }
 
 async function handleConfirmDelete() {
     if (!deleteTargetId) {
         return;
     }
-
-    const confirmBtn = document.getElementById('confirmDeleteMemberBtn');
-    confirmBtn.disabled = true;
 
     try {
         const response = await fetch(`${MEMBERS_API}/${deleteTargetId}`, {
@@ -228,14 +230,11 @@ async function handleConfirmDelete() {
             throw new Error(errorData.message || 'Failed to delete member.');
         }
 
-        deleteModalInstance.hide();
         showPageAlert('Member deleted successfully.', 'success');
         await applyFilters();
     } catch (error) {
-        deleteModalInstance.hide();
         showPageAlert(error.message, 'danger');
     } finally {
-        confirmBtn.disabled = false;
         deleteTargetId = null;
     }
 }

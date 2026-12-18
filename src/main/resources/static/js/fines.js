@@ -5,17 +5,14 @@ const PAGE_SIZE = 6;
 let allFines = [];
 let currentPage = 1;
 let payTargetId = null;
-let payModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    payModalInstance = new bootstrap.Modal(document.getElementById('payFineModal'));
     bindEvents();
     await loadMembersDropdown();
     await loadFines();
 });
 
 function bindEvents() {
-    document.getElementById('confirmPayFineBtn').addEventListener('click', handleConfirmPay);
 
     const searchInput = document.getElementById('searchInput');
     const memberFilter = document.getElementById('memberFilter');
@@ -70,7 +67,7 @@ async function loadMembersDropdown() {
             .map((m) => `<option value="${m.id}">${escapeHtml(m.memberCode)} — ${escapeHtml(m.fullName)}</option>`)
             .join('');
         select.innerHTML = `<option value="">All Members</option>${optionsHtml}`;
-    } catch {
+    } catch (error) {
         // Ignore silently if members cannot be fetched
     }
 }
@@ -84,10 +81,11 @@ async function applyFilters() {
 }
 
 async function loadFines(keyword = '', memberId = '', status = '') {
-    let url = FINES_API;
-    if (memberId) {
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    let url = role === 'MEMBER' ? `${FINES_API}/me` : FINES_API;
+    if (role !== 'MEMBER' && memberId) {
         url = `${FINES_API}/member/${encodeURIComponent(memberId)}`;
-    } else if (status) {
+    } else if (role !== 'MEMBER' && status) {
         url = `${FINES_API}/status/${encodeURIComponent(status)}`;
     }
 
@@ -173,6 +171,8 @@ function renderTable() {
     tbody.innerHTML = pageItems.map((fine, index) => {
         const isUnpaid = fine.status === 'UNPAID';
         const days = fine.overdueDays ?? 0;
+        const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+        const canPay = role === 'ADMIN' || role === 'LIBRARIAN';
         return `
             <tr>
                 <td class="text-muted">${startIndex + index + 1}</td>
@@ -193,7 +193,7 @@ function renderTable() {
                            title="View Details">
                             <i class="bi bi-eye"></i>
                         </a>
-                        ${isUnpaid ? `
+                        ${canPay && isUnpaid ? `
                         <button type="button"
                                 class="btn btn-outline-success btn-sm lib-action-btn"
                                 title="Mark as Paid"
@@ -261,28 +261,25 @@ function goToPage(page) {
     renderTable();
 }
 
-function openPayModal(id) {
+async function openPayModal(id) {
     const fine = allFines.find((f) => f.id === id);
     if (!fine) return;
 
     payTargetId = fine.id;
     const days = fine.overdueDays ?? 0;
-    document.getElementById('payBorrowingCode').textContent = fine.borrowingCode || '—';
-    document.getElementById('payOverdueDays').textContent = `${days} ${days === 1 ? 'day' : 'days'}`;
-    document.getElementById('payAmount').textContent = formatCurrency(fine.amount);
+    const confirmed = await window.LibConfirm.confirm({
+        title: 'Confirm Fine Payment',
+        message: `Mark fine ${fine.borrowingCode} (${formatCurrency(fine.amount)}) as paid?`,
+        confirmLabel: 'Confirm Payment',
+        confirmClass: 'btn-success'
+    });
+    if (!confirmed) return;
 
-    const errAlert = document.getElementById('payModalErrorAlert');
-    errAlert.classList.add('d-none');
-    errAlert.textContent = '';
-
-    payModalInstance.show();
+    await handleConfirmPay();
 }
 
 async function handleConfirmPay() {
     if (!payTargetId) return;
-
-    const confirmBtn = document.getElementById('confirmPayFineBtn');
-    confirmBtn.disabled = true;
 
     try {
         const response = await fetch(`${FINES_API}/${payTargetId}/pay`, {
@@ -291,21 +288,14 @@ async function handleConfirmPay() {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            const errAlert = document.getElementById('payModalErrorAlert');
-            errAlert.textContent = errorData.message || 'Could not process fine payment.';
-            errAlert.classList.remove('d-none');
-            return;
+            throw new Error(errorData.message || 'Could not process fine payment.');
         }
 
-        payModalInstance.hide();
         showPageAlert('Fine marked as paid successfully.', 'success');
         await applyFilters();
-    } catch {
-        const errAlert = document.getElementById('payModalErrorAlert');
-        errAlert.textContent = 'Network error. Please make sure the server is running.';
-        errAlert.classList.remove('d-none');
+    } catch (error) {
+        showPageAlert(error.message || 'Could not process fine payment.', 'danger');
     } finally {
-        confirmBtn.disabled = false;
         payTargetId = null;
     }
 }

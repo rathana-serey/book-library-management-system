@@ -24,7 +24,7 @@
         <!-- Navigation Links -->
         <div class="collapse navbar-collapse" id="mainNavbar">
             <ul class="navbar-nav mx-auto align-items-lg-center gap-1 gap-lg-2 my-3 my-lg-0">
-                <li class="nav-item">
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN">
                     <a class="nav-link lib-nav-link"
                        th:classappend="${activePage == 'home' or activePage == 'dashboard'} ? ' active' : ''"
                        th:href="@{/dashboard}">
@@ -45,12 +45,12 @@
                                 <i class="bi bi-journals me-2 text-primary"></i>Browse All Books
                             </a>
                         </li>
-                        <li>
+                        <li data-role="ADMIN,LIBRARIAN">
                             <a class="dropdown-item" href="#features" data-coming-soon="Add New Book">
                                 <i class="bi bi-plus-circle me-2 text-primary"></i>Add New Book
                             </a>
                         </li>
-                        <li>
+                        <li data-role="ADMIN,LIBRARIAN">
                             <a class="dropdown-item" th:href="@{/borrowings}">
                                 <i class="bi bi-arrow-left-right me-2 text-primary"></i>Borrow &amp; Return
                             </a>
@@ -58,7 +58,7 @@
                     </ul>
                 </li>
 
-                <li class="nav-item">
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
                     <a class="nav-link lib-nav-link"
                        th:classappend="${activePage == 'categories'} ? ' active' : ''"
                        th:href="@{/categories}">
@@ -66,11 +66,25 @@
                     </a>
                 </li>
 
-                <li class="nav-item">
+                <li class="nav-item" data-role="ADMIN">
                     <a class="nav-link lib-nav-link"
                        th:classappend="${activePage == 'users'} ? ' active' : ''"
-                       href="#features" data-coming-soon="Users">
+                       th:href="@{/users}">
                         <i class="bi bi-people-fill me-1"></i> Users
+                    </a>
+                </li>
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
+                    <a class="nav-link lib-nav-link"
+                       th:classappend="${activePage == 'borrowings'} ? ' active' : ''"
+                       th:href="@{/borrowings}">
+                        <i class="bi bi-arrow-left-right me-1"></i> Borrowings
+                    </a>
+                </li>
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
+                    <a class="nav-link lib-nav-link"
+                       th:classappend="${activePage == 'fines'} ? ' active' : ''"
+                       th:href="@{/fines}">
+                        <i class="bi bi-cash-coin me-1"></i> Fines
                     </a>
                 </li>
 

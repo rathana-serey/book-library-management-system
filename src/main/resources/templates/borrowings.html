@@ -17,63 +17,7 @@
 
 <div class="lib-layout">
     <!-- Left Sidebar -->
-    <aside class="offcanvas-lg offcanvas-start lib-sidebar" tabindex="-1" id="sidebarMenu" aria-label="Sidebar navigation">
-        <div class="lib-sidebar-header">
-            <a class="d-flex align-items-center gap-2 text-decoration-none" th:href="@{/}">
-                <span class="lib-brand-icon" aria-hidden="true">
-                    <i class="bi bi-book-half"></i>
-                </span>
-                <span class="d-flex flex-column lh-sm">
-                    <span class="lib-brand-title">Book Library</span>
-                    <span class="lib-brand-subtitle">Management System</span>
-                </span>
-            </a>
-            <button type="button" class="btn-close btn-close-white d-lg-none ms-auto"
-                    data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
-        </div>
-
-        <nav class="lib-sidebar-nav flex-grow-1">
-            <a class="lib-side-link" th:href="@{/dashboard}">
-                <i class="bi bi-speedometer2"></i>
-                <span>Dashboard</span>
-            </a>
-            <a class="lib-side-link" th:href="@{/books}">
-                <i class="bi bi-book"></i>
-                <span>Books</span>
-            </a>
-            <a class="lib-side-link" th:href="@{/categories}">
-                <i class="bi bi-tag"></i>
-                <span>Categories</span>
-            </a>
-            <a class="lib-side-link" th:href="@{/members}">
-                <i class="bi bi-people"></i>
-                <span>Members</span>
-            </a>
-            <a class="lib-side-link active" th:href="@{/borrowings}">
-                <i class="bi bi-arrow-left-right"></i>
-                <span>Borrowings</span>
-            </a>
-            <a class="lib-side-link" th:href="@{/fines}">
-                <i class="bi bi-cash-coin"></i>
-                <span>Fines</span>
-            </a>
-            <a class="lib-side-link" href="#" data-coming-soon="Users">
-                <i class="bi bi-person-gear"></i>
-                <span>Users</span>
-            </a>
-        </nav>
-
-        <div class="lib-sidebar-footer d-flex flex-column gap-1">
-            <a class="lib-side-link" th:href="@{/}">
-                <i class="bi bi-arrow-left-circle"></i>
-                <span>Back to Homepage</span>
-            </a>
-            <a class="lib-side-link" href="#logout" data-coming-soon="Logout">
-                <i class="bi bi-box-arrow-right"></i>
-                <span>Logout</span>
-            </a>
-        </div>
-    </aside>
+    <aside th:replace="~{fragments/sidebar :: sidebar(${activePage})}"></aside>
 
     <!-- Main Workspace -->
     <div class="lib-main">
@@ -114,7 +58,7 @@
                     </div>
                 </div>
 
-                <a th:href="@{/borrowings/new}" class="btn lib-btn-primary rounded-3 px-3 py-2">
+                <a th:href="@{/borrowings/new}" class="btn lib-btn-primary rounded-3 px-3 py-2" data-role="ADMIN,LIBRARIAN">
                     <i class="bi bi-plus-lg me-1"></i> New Borrowing
                 </a>
             </div>
@@ -232,39 +176,6 @@
                     </button>
                 </div>
             </form>
-        </div>
-    </div>
-</div>
-
-<!-- Return Confirmation Modal -->
-<div class="modal fade" id="returnBookModal" tabindex="-1" aria-labelledby="returnBookModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content lib-modal">
-            <div class="modal-header border-bottom-0 pb-1">
-                <h5 class="modal-title fw-bold" id="returnBookModalLabel">Confirm Book Return</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-
-            <div class="modal-body pt-2">
-                <div id="returnModalErrorAlert" class="alert alert-danger py-2 small d-none" role="alert"></div>
-
-                <p class="text-muted small mb-3">
-                    Are you sure you want to mark this book as returned?
-                </p>
-
-                <div class="p-3 rounded-3" style="background-color: var(--lib-surface-subtle);">
-                    <div class="small text-muted">Book Title: <strong id="returnBookTitle">—</strong></div>
-                    <div class="small text-muted mt-1">Member Name: <strong id="returnMemberName">—</strong></div>
-                    <div class="small text-muted mt-1">Due Date: <strong id="returnDueDate">—</strong></div>
-                </div>
-            </div>
-
-            <div class="modal-footer border-top-0 pt-2">
-                <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="confirmReturnBtn" class="btn btn-success px-4">
-                    <i class="bi bi-check2-circle me-1"></i> Confirm Return
-                </button>
-            </div>
         </div>
     </div>
 </div>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="sidebar(activePage)"
+       class="offcanvas-lg offcanvas-start lib-sidebar"
+       tabindex="-1"
+       id="sidebarMenu"
+       aria-label="Sidebar navigation">
+    <div class="lib-sidebar-header">
+        <a class="d-flex align-items-center gap-2 text-decoration-none" th:href="@{/}">
+            <span class="lib-brand-icon" aria-hidden="true">
+                <i class="bi bi-book-half"></i>
+            </span>
+            <span class="d-flex flex-column lh-sm">
+                <span class="lib-brand-title">Book Library</span>
+                <span class="lib-brand-subtitle">Management System</span>
+            </span>
+        </a>
+        <button type="button"
+                class="btn-close btn-close-white d-lg-none ms-auto"
+                data-bs-dismiss="offcanvas"
+                data-bs-target="#sidebarMenu"
+                aria-label="Close"></button>
+    </div>
+
+    <nav class="lib-sidebar-nav flex-grow-1">
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'dashboard'} ? ' active' : ''"
+           th:href="@{/dashboard}"
+           data-role="ADMIN,LIBRARIAN">
+            <i class="bi bi-speedometer2"></i>
+            <span>Dashboard</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'books'} ? ' active' : ''"
+           th:href="@{/books}">
+            <i class="bi bi-book"></i>
+            <span>Books</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'categories'} ? ' active' : ''"
+           th:href="@{/categories}">
+            <i class="bi bi-tag"></i>
+            <span>Categories</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'members'} ? ' active' : ''"
+           th:href="@{/members}"
+           data-role="ADMIN,LIBRARIAN">
+            <i class="bi bi-people"></i>
+            <span>Members</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'borrowings'} ? ' active' : ''"
+           th:href="@{/borrowings}"
+           data-role="ADMIN,LIBRARIAN">
+            <i class="bi bi-arrow-left-right"></i>
+            <span>Borrowings</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'fines'} ? ' active' : ''"
+           th:href="@{/fines}"
+           data-role="ADMIN,LIBRARIAN">
+            <i class="bi bi-cash-coin"></i>
+            <span>Fines</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'users'} ? ' active' : ''"
+           th:href="@{/users}"
+           data-role="ADMIN">
+            <i class="bi bi-person-gear"></i>
+            <span>Users</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'reports'} ? ' active' : ''"
+           th:href="@{/reports}"
+           data-role="ADMIN">
+            <i class="bi bi-file-earmark-bar-graph"></i>
+            <span>Reports</span>
+        </a>
+    </nav>
+
+    <div class="lib-sidebar-footer d-flex flex-column gap-1">
+        <a class="lib-side-link" th:href="@{/}">
+            <i class="bi bi-arrow-left-circle"></i>
+            <span>Back to Homepage</span>
+        </a>
+        <a class="lib-side-link" href="#logout" data-logout>
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Logout</span>
+        </a>
+    </div>
+</aside>
+</body>
+</html>

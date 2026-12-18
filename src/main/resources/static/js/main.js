@@ -84,11 +84,250 @@
     };
 })();
 
+/**
+ * Shared Bootstrap toast helper for success and informational UI actions.
+ */
+(function initToastHelper() {
+    const TYPE_CONFIG = {
+        success: {
+            icon: 'bi-check-circle-fill',
+            iconClass: 'text-success'
+        },
+        danger: {
+            icon: 'bi-exclamation-triangle-fill',
+            iconClass: 'text-danger'
+        },
+        warning: {
+            icon: 'bi-exclamation-circle-fill',
+            iconClass: 'text-warning'
+        },
+        info: {
+            icon: 'bi-info-circle-fill',
+            iconClass: 'text-primary'
+        }
+    };
+
+    function ensureToastElement() {
+        let toastEl = document.getElementById('libToast');
+        if (toastEl) {
+            return toastEl;
+        }
+
+        const container = document.createElement('div');
+        container.id = 'libToastContainer';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        container.style.zIndex = '1080';
+        container.innerHTML = `
+            <div id="libToast"
+                 class="toast align-items-center lib-toast border-0"
+                 role="status"
+                 aria-live="polite"
+                 aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center gap-2">
+                        <i id="libToastIcon" class="bi bi-check-circle-fill text-success"></i>
+                        <span id="libToastMessage"></span>
+                    </div>
+                    <button type="button"
+                            class="btn-close me-2 m-auto"
+                            data-bs-dismiss="toast"
+                            aria-label="Close"></button>
+                </div>
+            </div>`;
+        document.body.appendChild(container);
+        return container.querySelector('#libToast');
+    }
+
+    function show(message, type = 'success', delay = 3200) {
+        if (!message || typeof bootstrap === 'undefined') {
+            return;
+        }
+
+        const toastEl = ensureToastElement();
+        const messageEl = document.getElementById('libToastMessage');
+        const iconEl = document.getElementById('libToastIcon');
+        const config = TYPE_CONFIG[type] || TYPE_CONFIG.info;
+
+        messageEl.textContent = message;
+        iconEl.className = `bi ${config.icon} ${config.iconClass}`;
+
+        bootstrap.Toast.getOrCreateInstance(toastEl, { delay }).show();
+    }
+
+    window.LibToast = {
+        show,
+        success(message, delay) {
+            show(message, 'success', delay);
+        },
+        danger(message, delay) {
+            show(message, 'danger', delay);
+        },
+        warning(message, delay) {
+            show(message, 'warning', delay);
+        },
+        info(message, delay) {
+            show(message, 'info', delay);
+        }
+    };
+})();
+
+/**
+ * Shared Bootstrap confirmation dialog for destructive or important actions.
+ */
+(function initConfirmHelper() {
+    let activeResolve = null;
+
+    function ensureConfirmModal() {
+        let modalEl = document.getElementById('libConfirmModal');
+        if (modalEl) {
+            return modalEl;
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = `
+            <div class="modal fade"
+                 id="libConfirmModal"
+                 tabindex="-1"
+                 aria-labelledby="libConfirmModalLabel"
+                 aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content lib-modal">
+                        <div class="modal-header border-bottom-0 pb-1">
+                            <h5 class="modal-title fw-bold" id="libConfirmModalLabel">Confirm Action</h5>
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body pt-1">
+                            <p id="libConfirmMessage" class="text-muted mb-0"></p>
+                        </div>
+                        <div class="modal-footer border-top-0 pt-1">
+                            <button type="button"
+                                    class="btn btn-light border btn-sm px-3"
+                                    data-bs-dismiss="modal">Cancel</button>
+                            <button type="button"
+                                    id="libConfirmButton"
+                                    class="btn btn-danger btn-sm px-3">Confirm</button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        document.body.appendChild(wrapper.firstElementChild);
+
+        modalEl = document.getElementById('libConfirmModal');
+        const confirmButton = document.getElementById('libConfirmButton');
+
+        confirmButton.addEventListener('click', () => {
+            if (activeResolve) {
+                const resolve = activeResolve;
+                activeResolve = null;
+                resolve(true);
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        });
+
+        modalEl.addEventListener('hidden.bs.modal', () => {
+            if (activeResolve) {
+                const resolve = activeResolve;
+                activeResolve = null;
+                resolve(false);
+            }
+        });
+
+        return modalEl;
+    }
+
+    function confirm(options = {}) {
+        if (typeof bootstrap === 'undefined') {
+            return Promise.resolve(false);
+        }
+
+        const modalEl = ensureConfirmModal();
+        const titleEl = document.getElementById('libConfirmModalLabel');
+        const messageEl = document.getElementById('libConfirmMessage');
+        const confirmButton = document.getElementById('libConfirmButton');
+
+        titleEl.textContent = options.title || 'Confirm Action';
+        messageEl.textContent = options.message || 'Are you sure?';
+        confirmButton.textContent = options.confirmLabel || 'Confirm';
+        confirmButton.className =
+            `btn ${options.confirmClass || 'btn-danger'} btn-sm px-3`;
+
+        const result = new Promise((resolve) => {
+            activeResolve = resolve;
+        });
+
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        return result;
+    }
+
+    window.LibConfirm = { confirm };
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initAuthUi();
+    initRouteAccess();
     initComingSoonLinks();
 });
+
+/**
+ * Applies basic page access rules for the role stored in the browser session.
+ * REST endpoints remain protected by Spring Security.
+ */
+function initRouteAccess() {
+    const session = window.LibAuth?.getSession();
+    const role = session?.role?.toUpperCase();
+    const path = window.location.pathname;
+
+    if (!session && (
+        path.startsWith('/dashboard') ||
+        path.startsWith('/admin') ||
+        path.startsWith('/librarian') ||
+        path.startsWith('/members') ||
+        path.startsWith('/borrowings') ||
+        path.startsWith('/fines') ||
+        path.startsWith('/reports') ||
+        path.startsWith('/users')
+    )) {
+        window.location.href = `/login?next=${encodeURIComponent(path + window.location.search)}`;
+        return;
+    }
+
+    if (role === 'MEMBER' && (
+        path.startsWith('/dashboard') ||
+        path.startsWith('/admin') ||
+        path.startsWith('/librarian') ||
+        path.startsWith('/members') ||
+        path.startsWith('/reports') ||
+        path.startsWith('/users') ||
+        path === '/books/new' ||
+        /^\/books\/\d+\/edit$/.test(path) ||
+        path === '/borrowings/new'
+    )) {
+        window.location.href = '/borrowings';
+        return;
+    }
+
+    if (role === 'LIBRARIAN' && (
+        path.startsWith('/admin') ||
+        path.startsWith('/reports') ||
+        path.startsWith('/users')
+    )) {
+        window.location.href = '/librarian/dashboard';
+        return;
+    }
+
+    document.querySelectorAll('[data-role]').forEach((element) => {
+        const allowedRoles = element.dataset.role
+            .split(',')
+            .map((item) => item.trim().toUpperCase());
+        if (!role || !allowedRoles.includes(role)) {
+            element.classList.add('d-none');
+        }
+    });
+}
 
 /**
  * Persists and toggles between light and dark themes.

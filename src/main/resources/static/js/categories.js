@@ -6,11 +6,9 @@ let currentPage = 1;
 let deleteTargetId = null;
 
 let categoryModalInstance = null;
-let deleteModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     categoryModalInstance = new bootstrap.Modal(document.getElementById('categoryModal'));
-    deleteModalInstance = new bootstrap.Modal(document.getElementById('deleteModal'));
 
     bindEvents();
     loadCategories();
@@ -19,7 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
 function bindEvents() {
     document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
     document.getElementById('categoryForm').addEventListener('submit', handleFormSubmit);
-    document.getElementById('confirmDeleteBtn').addEventListener('click', handleConfirmDelete);
 
     const searchInput = document.getElementById('searchInput');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
@@ -88,6 +85,9 @@ function renderTable() {
     const startIndex = (currentPage - 1) * PAGE_SIZE;
     const pageItems = allCategories.slice(startIndex, startIndex + PAGE_SIZE);
 
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    const canManage = role === 'ADMIN' || role === 'LIBRARIAN';
+    const canDelete = role === 'ADMIN';
     tbody.innerHTML = pageItems.map((cat, index) => `
         <tr>
             <td class="text-muted">${startIndex + index + 1}</td>
@@ -103,18 +103,22 @@ function renderTable() {
             <td class="small text-muted">${formatDateTime(cat.createdAt)}</td>
             <td class="small text-muted">${formatDateTime(cat.updatedAt)}</td>
             <td class="text-end">
+                ${canManage ? `
                 <button type="button"
                         class="btn btn-outline-primary btn-sm lib-action-btn me-1"
                         title="Edit"
                         onclick="openEditModal(${cat.id})">
                     <i class="bi bi-pencil"></i>
                 </button>
+                ` : ''}
+                ${canDelete ? `
                 <button type="button"
                         class="btn btn-outline-danger btn-sm lib-action-btn"
                         title="Delete"
                         onclick="openDeleteModal(${cat.id}, '${escapeJs(cat.name)}')">
                     <i class="bi bi-trash"></i>
                 </button>
+                ` : ''}
             </td>
         </tr>
     `).join('');
@@ -242,19 +246,23 @@ async function handleFormSubmit(event) {
     }
 }
 
-function openDeleteModal(id, name) {
+async function openDeleteModal(id, name) {
+    const confirmed = await window.LibConfirm.confirm({
+        title: 'Delete Category',
+        message: `Are you sure you want to delete "${name}"?`,
+        confirmLabel: 'Delete',
+        confirmClass: 'btn-danger'
+    });
+    if (!confirmed) return;
+
     deleteTargetId = id;
-    document.getElementById('deleteCategoryName').textContent = name;
-    deleteModalInstance.show();
+    await handleConfirmDelete();
 }
 
 async function handleConfirmDelete() {
     if (!deleteTargetId) {
         return;
     }
-
-    const confirmBtn = document.getElementById('confirmDeleteBtn');
-    confirmBtn.disabled = true;
 
     try {
         const response = await fetch(`${API_BASE}/${deleteTargetId}`, {
@@ -266,16 +274,13 @@ async function handleConfirmDelete() {
             throw new Error(errorData.message || 'Failed to delete category.');
         }
 
-        deleteModalInstance.hide();
         showPageAlert('Category deleted successfully.', 'success');
 
         const activeKeyword = document.getElementById('searchInput').value.trim();
         await loadCategories(activeKeyword);
     } catch (error) {
-        deleteModalInstance.hide();
         showPageAlert(error.message, 'danger');
     } finally {
-        confirmBtn.disabled = false;
         deleteTargetId = null;
     }
 }

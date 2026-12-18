@@ -5,11 +5,8 @@ const PAGE_SIZE = 6;
 let allBooks = [];
 let currentPage = 1;
 let deleteTargetId = null;
-let deleteModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    deleteModalInstance = new bootstrap.Modal(document.getElementById('deleteBookModal'));
-
     bindEvents();
     showFlashMessage();
     await loadCategoriesDropdown();
@@ -17,8 +14,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function bindEvents() {
-    document.getElementById('confirmDeleteBookBtn').addEventListener('click', handleConfirmDelete);
-
     const searchInput = document.getElementById('searchInput');
     const categoryFilter = document.getElementById('categoryFilter');
     const clearBtn = document.getElementById('clearFilterBtn');
@@ -138,6 +133,10 @@ function renderTable() {
     const startIndex = (currentPage - 1) * PAGE_SIZE;
     const pageItems = allBooks.slice(startIndex, startIndex + PAGE_SIZE);
 
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    const canManage = role === 'ADMIN' || role === 'LIBRARIAN';
+    const canDelete = role === 'ADMIN';
+
     tbody.innerHTML = pageItems.map((book, index) => {
         const stockClass = book.availableCopies > 0 ? 'lib-stock-ok' : 'lib-stock-empty';
         return `
@@ -163,17 +162,17 @@ function renderTable() {
                            title="View Details">
                             <i class="bi bi-eye"></i>
                         </a>
-                        <a href="/books/${book.id}/edit"
+                        ${canManage ? `<a href="/books/${book.id}/edit"
                            class="btn btn-outline-primary btn-sm lib-action-btn"
                            title="Edit">
                             <i class="bi bi-pencil"></i>
-                        </a>
-                        <button type="button"
+                        </a>` : ''}
+                        ${canDelete ? `<button type="button"
                                 class="btn btn-outline-danger btn-sm lib-action-btn"
                                 title="Delete"
                                 onclick="openDeleteModal(${book.id}, '${escapeJs(book.title)}')">
                             <i class="bi bi-trash"></i>
-                        </button>
+                        </button>` : ''}
                     </div>
                 </td>
             </tr>`;
@@ -239,19 +238,23 @@ function goToPage(page) {
     renderTable();
 }
 
-function openDeleteModal(id, title) {
+async function openDeleteModal(id, title) {
+    const confirmed = await window.LibConfirm.confirm({
+        title: 'Delete Book',
+        message: `Are you sure you want to delete "${title}"?`,
+        confirmLabel: 'Delete',
+        confirmClass: 'btn-danger'
+    });
+    if (!confirmed) return;
+
     deleteTargetId = id;
-    document.getElementById('deleteBookTitle').textContent = title;
-    deleteModalInstance.show();
+    await handleConfirmDelete();
 }
 
 async function handleConfirmDelete() {
     if (!deleteTargetId) {
         return;
     }
-
-    const confirmBtn = document.getElementById('confirmDeleteBookBtn');
-    confirmBtn.disabled = true;
 
     try {
         const response = await fetch(`${BOOKS_API}/${deleteTargetId}`, {
@@ -263,14 +266,11 @@ async function handleConfirmDelete() {
             throw new Error(errorData.message || 'Failed to delete book.');
         }
 
-        deleteModalInstance.hide();
         showPageAlert('Book deleted successfully.', 'success');
         await applyFilters();
     } catch (error) {
-        deleteModalInstance.hide();
         showPageAlert(error.message, 'danger');
     } finally {
-        confirmBtn.disabled = false;
         deleteTargetId = null;
     }
 }

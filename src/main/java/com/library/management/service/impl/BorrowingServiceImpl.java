@@ -153,14 +153,28 @@ public class BorrowingServiceImpl implements BorrowingService {
         response.setDueDate(borrowing.getDueDate());
         response.setReturnDate(borrowing.getReturnDate());
 
-        // Status
-        response.setStatus(borrowing.getStatus());
+        response.setStatus(getDisplayStatus(borrowing));
 
         // Timestamps
         response.setCreatedAt(borrowing.getCreatedAt());
         response.setUpdatedAt(borrowing.getUpdatedAt());
 
         return response;
+    }
+
+    private BorrowingStatus getDisplayStatus(Borrowing borrowing) {
+        if (borrowing.getStatus() == BorrowingStatus.RETURNED) {
+            return BorrowingStatus.RETURNED;
+        }
+
+        if (borrowing.getStatus() == BorrowingStatus.OVERDUE
+                || (borrowing.getStatus() == BorrowingStatus.BORROWED
+                && borrowing.getDueDate() != null
+                && borrowing.getDueDate().isBefore(LocalDate.now()))) {
+            return BorrowingStatus.OVERDUE;
+        }
+
+        return BorrowingStatus.BORROWED;
     }
 
 
@@ -257,16 +271,32 @@ public class BorrowingServiceImpl implements BorrowingService {
             );
         }
 
+        String searchStatus = status.trim().toUpperCase();
+
+        if (searchStatus.equals("OVERDUE")) {
+            return borrowingRepository.findAll()
+                    .stream()
+                    .filter(b -> getDisplayStatus(b) == BorrowingStatus.OVERDUE)
+                    .map(this::mapToResponse)
+                    .toList();
+        }
+
         BorrowingStatus borrowingStatus;
 
         try {
-            borrowingStatus = BorrowingStatus.valueOf(
-                    status.trim().toUpperCase()
-            );
+            borrowingStatus = BorrowingStatus.valueOf(searchStatus);
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException(
                     "Invalid borrowing status. Use BORROWED, RETURNED, or OVERDUE."
             );
+        }
+
+        if (borrowingStatus == BorrowingStatus.BORROWED) {
+            return borrowingRepository.findAll()
+                    .stream()
+                    .filter(b -> getDisplayStatus(b) == BorrowingStatus.BORROWED)
+                    .map(this::mapToResponse)
+                    .toList();
         }
 
         return borrowingRepository.findByStatus(borrowingStatus)
