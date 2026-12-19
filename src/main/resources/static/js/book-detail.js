@@ -13,50 +13,82 @@ async function loadBookDetail() {
         }
 
         const book = await response.json();
-        const stockClass = book.availableCopies > 0 ? 'lib-stock-ok' : 'lib-stock-empty';
+        const totalCopies = Number(book.totalCopies ?? 0);
+        const availableCopies = Number(book.availableCopies ?? 0);
+        const borrowedCopies = Math.max(totalCopies - availableCopies, 0);
+        const stockClass = availableCopies > 0 ? 'lib-stock-ok' : 'lib-stock-empty';
         const coverHtml = book.coverImageUrl && book.coverImageUrl.trim()
-            ? `<img src="${escapeHtml(book.coverImageUrl)}" alt="${escapeHtml(book.title)}" class="lib-book-cover-lg"
-                    onerror="this.outerHTML='<span class=\\'lib-book-cover-lg-placeholder\\'><i class=\\'bi bi-book\\'></i></span>'">`
-            : `<span class="lib-book-cover-lg-placeholder" aria-hidden="true"><i class="bi bi-book"></i></span>`;
+            ? `<img src="${escapeHtml(book.coverImageUrl)}" alt="${escapeHtml(book.title)}" class="lib-book-detail-cover"
+                    onerror="this.outerHTML='<span class=\\'lib-book-detail-cover-placeholder\\'><i class=\\'bi bi-book\\'></i></span>'">`
+            : `<span class="lib-book-detail-cover-placeholder" aria-hidden="true"><i class="bi bi-book"></i></span>`;
+
+        const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+        const actionHtml = role === 'MEMBER'
+            ? `<button type="button" class="btn lib-profile-primary-btn px-4 py-2"
+                    ${availableCopies <= 0 ? 'disabled' : ''}
+                    onclick="requestBorrow(${book.id})">
+                    <i class="bi bi-send-fill me-2"></i>
+                    ${availableCopies > 0 ? 'Request to Borrow' : 'Currently Unavailable'}
+               </button>`
+            : `<a href="/books/${book.id}/edit" class="btn lib-profile-primary-btn px-4 py-2">
+                    <i class="bi bi-pencil-fill me-2"></i>Edit Book
+               </a>`;
 
         card.innerHTML = `
-            <div class="d-flex flex-wrap align-items-start gap-4 pb-4 mb-4 border-bottom lib-panel-border">
-                <div>${coverHtml}</div>
-                <div class="flex-grow-1">
-                    <span class="lib-category-pill mb-2">${escapeHtml(book.categoryName || '—')}</span>
-                    <h2 class="h4 fw-bold mb-1">${escapeHtml(book.title)}</h2>
-                    <div class="text-muted mb-3">by ${escapeHtml(book.author)}</div>
-                    <div class="d-flex flex-wrap gap-3 small">
-                        <span>Total Copies: <strong>${book.totalCopies ?? 0}</strong></span>
-                        <span>Available: <span class="lib-stock-badge ${stockClass}">${book.availableCopies ?? 0}</span></span>
+            <section class="lib-book-detail-hero mb-4">
+                <div class="lib-book-detail-cover-wrap">${coverHtml}</div>
+                <div class="lib-book-detail-main">
+                    <h2 class="lib-book-detail-title">${escapeHtml(book.title)}</h2>
+                    <div class="lib-book-detail-meta">
+                        <div><i class="bi bi-person-fill"></i><strong>Author:</strong> ${escapeHtml(book.author || '—')}</div>
+                        <div><i class="bi bi-upc-scan"></i><strong>ISBN:</strong> ${escapeHtml(book.isbn || '—')}</div>
+                        <div><i class="bi bi-tag-fill"></i><strong>Category:</strong> ${escapeHtml(book.categoryName || '—')}</div>
+                        <div><i class="bi bi-building"></i><strong>Publisher:</strong> ${escapeHtml(book.publisher || '—')}</div>
+                        <div><i class="bi bi-calendar3"></i><strong>Publication Year:</strong> ${book.publicationYear ?? '—'}</div>
                     </div>
+                    <span class="lib-book-detail-availability ${stockClass}">
+                        <i class="bi ${availableCopies > 0 ? 'bi-box-seam-fill' : 'bi-x-circle-fill'}"></i>
+                        Available Copies: ${availableCopies} / ${totalCopies}
+                    </span>
                 </div>
-            </div>
+                <div class="lib-book-detail-action">${actionHtml}</div>
+            </section>
+
+            <section class="lib-book-detail-description mb-4">
+                <div class="lib-book-detail-section-title">
+                    <i class="bi bi-file-earmark-text-fill"></i>
+                    <h3>Description</h3>
+                </div>
+                <p>${book.description ? escapeHtml(book.description) : 'No description provided.'}</p>
+            </section>
 
             <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="lib-detail-label">ISBN</div>
-                    <div class="lib-detail-value">${escapeHtml(book.isbn)}</div>
+                <div class="col-lg-6">
+                    <section class="lib-book-detail-card h-100">
+                        <header class="lib-book-detail-card-header">
+                            <i class="bi bi-info-circle-fill"></i>
+                            <h3>Book Information</h3>
+                        </header>
+                        <div class="lib-book-detail-card-body">
+                            ${bookDetailRow('ISBN', book.isbn)}
+                            ${bookDetailRow('Publisher', book.publisher)}
+                            ${bookDetailRow('Publication Year', book.publicationYear)}
+                            ${bookDetailRow('Category', book.categoryName)}
+                        </div>
+                    </section>
                 </div>
-                <div class="col-md-4">
-                    <div class="lib-detail-label">Publisher</div>
-                    <div class="lib-detail-value">${book.publisher ? escapeHtml(book.publisher) : '—'}</div>
-                </div>
-                <div class="col-md-4">
-                    <div class="lib-detail-label">Publication Year</div>
-                    <div class="lib-detail-value">${book.publicationYear ?? '—'}</div>
-                </div>
-                <div class="col-12">
-                    <div class="lib-detail-label">Description</div>
-                    <div class="lib-detail-value text-muted">${book.description ? escapeHtml(book.description) : 'No description provided.'}</div>
-                </div>
-                <div class="col-md-6">
-                    <div class="lib-detail-label">Created At</div>
-                    <div class="lib-detail-value text-muted">${formatDateTime(book.createdAt)}</div>
-                </div>
-                <div class="col-md-6">
-                    <div class="lib-detail-label">Last Updated</div>
-                    <div class="lib-detail-value text-muted">${formatDateTime(book.updatedAt)}</div>
+                <div class="col-lg-6">
+                    <section class="lib-book-detail-card h-100">
+                        <header class="lib-book-detail-card-header">
+                            <i class="bi bi-stack"></i>
+                            <h3>Book Statistics</h3>
+                        </header>
+                        <div class="lib-book-detail-card-body">
+                            ${bookDetailRow('Total Copies', totalCopies, 'bi-book-fill')}
+                            ${bookDetailRow('Available Copies', availableCopies, 'bi-check-circle-fill', 'text-success')}
+                            ${bookDetailRow('Borrowed Copies', borrowedCopies, 'bi-arrow-left-right', 'text-primary')}
+                        </div>
+                    </section>
                 </div>
             </div>
         `;
@@ -74,6 +106,19 @@ function formatDateTime(value) {
     return Number.isNaN(date.getTime())
         ? value
         : date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function bookDetailRow(label, value, icon = '', valueClass = '') {
+    return `
+        <div class="lib-book-detail-row">
+            <span>${icon ? `<i class="bi ${icon} ${valueClass} me-2"></i>` : ''}${escapeHtml(label)}</span>
+            <strong>${escapeHtml(value ?? '—')}</strong>
+        </div>`;
+}
+
+function requestBorrow(bookId) {
+    sessionStorage.setItem('requestedBorrowBookId', String(bookId));
+    window.location.href = `/borrowings/new?bookId=${encodeURIComponent(bookId)}`;
 }
 
 function escapeHtml(text) {
