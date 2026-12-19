@@ -306,7 +306,7 @@ function initRouteAccess() {
         /^\/books\/\d+\/edit$/.test(path) ||
         path === '/borrowings/new'
     )) {
-        window.location.href = '/borrowings';
+        window.location.href = '/';
         return;
     }
 
