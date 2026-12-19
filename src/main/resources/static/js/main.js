@@ -282,6 +282,7 @@ function initRouteAccess() {
     const path = window.location.pathname;
 
     if (!session && (
+        path.startsWith('/profile') ||
         path.startsWith('/dashboard') ||
         path.startsWith('/admin') ||
         path.startsWith('/librarian') ||
@@ -291,10 +292,17 @@ function initRouteAccess() {
         path.startsWith('/reports') ||
         path.startsWith('/users')
     )) {
-        window.location.href = `/login?next=${encodeURIComponent(path + window.location.search)}`;
+        window.location.href =
+            `/login?next=${encodeURIComponent(path + window.location.search)}`;
         return;
     }
 
+    if (role && role !== 'MEMBER' && path.startsWith('/profile')) {
+        window.location.href =
+            role === 'ADMIN'
+                ? '/admin/dashboard'
+                : '/librarian/dashboard';
+    }
     if (role === 'MEMBER' && (
         path.startsWith('/dashboard') ||
         path.startsWith('/admin') ||

@@ -32,14 +32,23 @@
             <span>Dashboard</span>
         </a>
         <a class="lib-side-link"
+           th:classappend="${activePage == 'home'} ? ' active' : ''"
+           th:href="@{/}"
+           data-role="MEMBER">
+            <i class="bi bi-house-door"></i>
+            <span>Homepage</span>
+        </a>
+        <a class="lib-side-link"
            th:classappend="${activePage == 'books'} ? ' active' : ''"
-           th:href="@{/books}">
+           th:href="@{/books}"
+           data-role="ADMIN,LIBRARIAN,MEMBER">
             <i class="bi bi-book"></i>
-            <span>Books</span>
+            <span>Browse Books</span>
         </a>
         <a class="lib-side-link"
            th:classappend="${activePage == 'categories'} ? ' active' : ''"
-           th:href="@{/categories}">
+           th:href="@{/categories}"
+           data-role="ADMIN,LIBRARIAN">
             <i class="bi bi-tag"></i>
             <span>Categories</span>
         </a>
@@ -58,11 +67,32 @@
             <span>Borrowings</span>
         </a>
         <a class="lib-side-link"
+           th:classappend="${activePage == 'borrowings'} ? ' active' : ''"
+           th:href="@{/borrowings}"
+           data-role="MEMBER">
+            <i class="bi bi-arrow-left-right"></i>
+            <span>My Borrowings</span>
+        </a>
+        <a class="lib-side-link"
            th:classappend="${activePage == 'fines'} ? ' active' : ''"
            th:href="@{/fines}"
            data-role="ADMIN,LIBRARIAN">
             <i class="bi bi-cash-coin"></i>
             <span>Fines</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'fines'} ? ' active' : ''"
+           th:href="@{/fines}"
+           data-role="MEMBER">
+            <i class="bi bi-cash-coin"></i>
+            <span>My Fines</span>
+        </a>
+        <a class="lib-side-link"
+           th:classappend="${activePage == 'profile'} ? ' active' : ''"
+           th:href="@{/profile}"
+           data-role="MEMBER">
+            <i class="bi bi-person-circle"></i>
+            <span>My Profile</span>
         </a>
         <a class="lib-side-link"
            th:classappend="${activePage == 'users'} ? ' active' : ''"

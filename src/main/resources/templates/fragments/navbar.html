@@ -28,7 +28,7 @@
                     <a class="nav-link lib-nav-link"
                        th:classappend="${activePage == 'home'} ? ' active' : ''"
                        th:href="@{/}">
-                        <i class="bi bi-house-door-fill me-1"></i> Home
+                        <i class="bi bi-house-door me-1"></i> Homepage
                     </a>
                 </li>
                 <li class="nav-item" data-role="ADMIN,LIBRARIAN">
@@ -65,7 +65,7 @@
                     </ul>
                 </li>
 
-                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN">
                     <a class="nav-link lib-nav-link"
                        th:classappend="${activePage == 'categories'} ? ' active' : ''"
                        th:href="@{/categories}">
@@ -80,18 +80,39 @@
                         <i class="bi bi-people-fill me-1"></i> Users
                     </a>
                 </li>
-                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN">
                     <a class="nav-link lib-nav-link"
                        th:classappend="${activePage == 'borrowings'} ? ' active' : ''"
                        th:href="@{/borrowings}">
                         <i class="bi bi-arrow-left-right me-1"></i> Borrowings
                     </a>
                 </li>
-                <li class="nav-item" data-role="ADMIN,LIBRARIAN,MEMBER">
+                <li class="nav-item" data-role="MEMBER">
+                    <a class="nav-link lib-nav-link"
+                       th:classappend="${activePage == 'borrowings'} ? ' active' : ''"
+                       th:href="@{/borrowings}">
+                        <i class="bi bi-arrow-left-right me-1"></i> My Borrowings
+                    </a>
+                </li>
+                <li class="nav-item" data-role="ADMIN,LIBRARIAN">
                     <a class="nav-link lib-nav-link"
                        th:classappend="${activePage == 'fines'} ? ' active' : ''"
                        th:href="@{/fines}">
                         <i class="bi bi-cash-coin me-1"></i> Fines
+                    </a>
+                </li>
+                <li class="nav-item" data-role="MEMBER">
+                    <a class="nav-link lib-nav-link"
+                       th:classappend="${activePage == 'fines'} ? ' active' : ''"
+                       th:href="@{/fines}">
+                        <i class="bi bi-cash-coin me-1"></i> My Fines
+                    </a>
+                </li>
+                <li class="nav-item" data-role="MEMBER">
+                    <a class="nav-link lib-nav-link"
+                       th:classappend="${activePage == 'profile'} ? ' active' : ''"
+                       th:href="@{/profile}">
+                        <i class="bi bi-person-circle me-1"></i> My Profile
                     </a>
                 </li>
 

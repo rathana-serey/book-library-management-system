@@ -22,4 +22,6 @@ public interface MemberService {
     void deleteMember(Long id);
 
     List<MemberResponse> searchMembers(String keyword);
+
+    MemberResponse getMemberByEmail(String email);
 }

@@ -44,6 +44,7 @@ public class SecurityConfig {
                     "/member/dashboard",
                     "/login",
                     "/register",
+                    "/profile",
                     "/books/**",
                     "/categories/**",
                     "/members/**",
