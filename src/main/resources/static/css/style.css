@@ -411,6 +411,19 @@ body {
    Responsive Refinements (Tablet & Mobile)
    -------------------------------------------------------------------------- */
 @media (max-width: 991.98px) {
+    .lib-layout {
+        height: 100vh;
+    }
+
+    .lib-sidebar {
+        width: 250px;
+    }
+
+    .lib-main {
+        width: 100%;
+        margin-left: 0;
+    }
+
     .lib-hero {
         min-height: 390px;
         background-position: center center;
@@ -449,18 +462,24 @@ body {
    6. Category / Admin Workspace Layout (Simple & Clean)
    -------------------------------------------------------------------------- */
 .lib-layout {
-    display: flex;
-    min-height: 100vh;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
 }
 
 .lib-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
     width: 250px;
+    height: 100vh;
     flex-shrink: 0;
     background-color: var(--lib-primary) !important;
     color: #FFFFFF;
     display: flex;
     flex-direction: column;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
+    z-index: 1035;
+    overflow-y: auto;
 }
 
 .lib-sidebar-header {
@@ -501,17 +520,25 @@ body {
 }
 
 .lib-sidebar-footer {
+    margin-top: auto;
     padding: 0.9rem;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .lib-main {
-    flex: 1;
-    min-width: 0;
+    width: calc(100% - 250px);
+    height: 100vh;
+    margin-left: 250px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
     background-color: var(--lib-bg);
 }
 
 .lib-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
     height: 62px;
     padding: 0 1.5rem;
     background-color: var(--lib-surface);
