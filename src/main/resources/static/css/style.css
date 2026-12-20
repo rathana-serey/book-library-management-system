@@ -1358,6 +1358,275 @@ body {
 }
 
 /* --------------------------------------------------------------------------
+   13. Borrowing Detail Page
+   -------------------------------------------------------------------------- */
+.lib-borrowing-back-btn {
+    color: var(--lib-secondary);
+    border: 1px solid var(--lib-secondary);
+    background: var(--lib-surface);
+    font-weight: 600;
+}
+
+.lib-borrowing-back-btn:hover {
+    color: #FFFFFF;
+    background: var(--lib-secondary);
+}
+
+.lib-borrowing-detail-hero {
+    display: grid;
+    grid-template-columns: 180px minmax(300px, 1fr) auto;
+    align-items: center;
+    gap: 2rem;
+    min-height: 235px;
+    padding: 1.25rem 1.5rem;
+    background: var(--lib-surface);
+    border: 1px solid var(--lib-border);
+    border-radius: 14px;
+    box-shadow: var(--lib-shadow);
+}
+
+.lib-borrowing-detail-cover-wrap {
+    display: flex;
+    justify-content: center;
+}
+
+.lib-borrowing-detail-cover,
+.lib-borrowing-detail-cover-placeholder {
+    width: 150px;
+    height: 190px;
+    border-radius: 8px;
+    border: 1px solid var(--lib-border);
+    background: #EEF3FA;
+    box-shadow: 0 10px 24px rgba(20, 41, 67, 0.12);
+}
+
+.lib-borrowing-detail-cover {
+    object-fit: cover;
+}
+
+.lib-borrowing-detail-cover-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--lib-muted);
+    font-size: 3rem;
+}
+
+.lib-borrowing-detail-title {
+    margin: 0 0 1rem;
+    color: var(--lib-text);
+    font-size: clamp(1.55rem, 3vw, 2.15rem);
+    font-weight: 800;
+}
+
+.lib-borrowing-detail-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.48rem;
+    color: var(--lib-text);
+    font-size: 0.92rem;
+}
+
+.lib-borrowing-detail-meta i {
+    width: 22px;
+    color: var(--lib-secondary);
+    margin-right: 0.35rem;
+}
+
+.lib-borrowing-detail-status {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.lib-borrowing-status-label {
+    color: var(--lib-text);
+    font-weight: 700;
+}
+
+.lib-borrowing-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    min-width: 140px;
+    justify-content: center;
+    padding: 0.65rem 0.9rem;
+    border-radius: 999px;
+    font-weight: 800;
+}
+
+.lib-borrowing-status-borrowed {
+    color: #137A3A;
+    background: #E7F7ED;
+}
+
+.lib-borrowing-status-overdue {
+    color: #A23838;
+    background: #FCEAEA;
+}
+
+.lib-borrowing-status-returned {
+    color: #285FA5;
+    background: #DDEBFB;
+}
+
+.lib-borrowing-note-card,
+.lib-borrowing-return-card {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 68px;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--lib-border);
+    border-radius: 12px;
+    background: var(--lib-surface);
+    box-shadow: var(--lib-shadow);
+}
+
+.lib-borrowing-note-card {
+    background: #F7FBFF;
+}
+
+.lib-borrowing-note-danger {
+    background: #FFF8F8;
+}
+
+.lib-borrowing-note-icon,
+.lib-borrowing-return-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: #FFFFFF;
+    background: var(--lib-secondary);
+}
+
+.lib-borrowing-note-error {
+    background: var(--lib-danger);
+}
+
+.lib-borrowing-note-ok {
+    background: #15803D;
+}
+
+.lib-borrowing-note-card div:last-child,
+.lib-borrowing-return-copy {
+    display: flex;
+    flex-direction: column;
+}
+
+.lib-borrowing-note-card span,
+.lib-borrowing-return-copy span {
+    color: var(--lib-muted);
+    font-size: 0.82rem;
+}
+
+.lib-borrowing-detail-card {
+    background: var(--lib-surface);
+    border: 1px solid var(--lib-border);
+    border-radius: 12px;
+    box-shadow: var(--lib-shadow);
+    overflow: hidden;
+}
+
+.lib-borrowing-detail-card-header {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.25rem;
+    color: #FFFFFF;
+    background: var(--lib-primary);
+}
+
+.lib-borrowing-detail-card-header h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.lib-borrowing-detail-card-body {
+    padding: 0.55rem 1.25rem;
+}
+
+.lib-borrowing-detail-row {
+    min-height: 48px;
+    display: grid;
+    grid-template-columns: minmax(145px, 0.8fr) minmax(180px, 1.2fr);
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid var(--lib-border);
+}
+
+.lib-borrowing-detail-row:last-child {
+    border-bottom: 0;
+}
+
+.lib-borrowing-detail-row span {
+    color: var(--lib-muted);
+    font-weight: 500;
+}
+
+.lib-borrowing-detail-row strong {
+    color: var(--lib-text);
+}
+
+.lib-borrowing-return-btn {
+    color: #FFFFFF;
+    background: var(--lib-secondary);
+    border: 0;
+    font-weight: 700;
+}
+
+@media (max-width: 991.98px) {
+    .lib-borrowing-detail-hero {
+        grid-template-columns: 150px 1fr;
+    }
+
+    .lib-borrowing-detail-status {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .lib-borrowing-back-btn {
+        width: 100%;
+    }
+
+    .lib-borrowing-detail-hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .lib-borrowing-detail-meta {
+        text-align: left;
+    }
+
+    .lib-borrowing-detail-status {
+        align-items: center;
+    }
+
+    .lib-borrowing-detail-row {
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+        padding: 0.65rem 0;
+    }
+
+    .lib-borrowing-return-card {
+        flex-wrap: wrap;
+    }
+
+    .lib-borrowing-return-btn {
+        width: 100%;
+        margin-left: 0 !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
    12. Book Detail Page
    -------------------------------------------------------------------------- */
 .lib-book-breadcrumb {
