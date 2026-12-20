@@ -311,8 +311,7 @@ function initRouteAccess() {
         path.startsWith('/reports') ||
         path.startsWith('/users') ||
         path === '/books/new' ||
-        /^\/books\/\d+\/edit$/.test(path) ||
-        path === '/borrowings/new'
+        /^\/books\/\d+\/edit$/.test(path)
     )) {
         window.location.href = '/';
         return;

@@ -139,6 +139,15 @@ function renderTable() {
 
     tbody.innerHTML = pageItems.map((book, index) => {
         const stockClass = book.availableCopies > 0 ? 'lib-stock-ok' : 'lib-stock-empty';
+        const borrowAction = role === 'MEMBER'
+            ? `<button type="button"
+                       class="btn btn-primary btn-sm lib-action-btn"
+                       title="${book.availableCopies > 0 ? 'Borrow Book' : 'No copies available'}"
+                       ${book.availableCopies > 0 ? '' : 'disabled'}
+                       onclick="openMemberBorrowForm(${book.id})">
+                   <i class="bi bi-send-fill"></i>
+               </button>`
+            : '';
         return `
             <tr>
                 <td class="text-muted">${startIndex + index + 1}</td>
@@ -162,6 +171,7 @@ function renderTable() {
                            title="View Details">
                             <i class="bi bi-eye"></i>
                         </a>
+                        ${borrowAction}
                         ${canManage ? `<a href="/books/${book.id}/edit"
                            class="btn btn-outline-primary btn-sm lib-action-btn"
                            title="Edit">
@@ -294,4 +304,9 @@ function escapeHtml(text) {
 
 function escapeJs(text) {
     return String(text ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function openMemberBorrowForm(bookId) {
+    window.location.href =
+        `/borrowings/new?bookId=${encodeURIComponent(bookId)}`;
 }
