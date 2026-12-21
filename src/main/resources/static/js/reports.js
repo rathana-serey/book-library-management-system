@@ -77,6 +77,8 @@ function renderSummary(summary, fines) {
         formatNumber(summary.totalMembers);
     document.getElementById('statTotalBorrowings').textContent =
         formatNumber(summary.totalBorrowings);
+    document.getElementById('statCurrentlyOverdue').textContent =
+        formatNumber(summary.currentlyOverdue);
     document.getElementById('statTotalFines').textContent =
         formatCurrency(fines.totalAmount);
 }

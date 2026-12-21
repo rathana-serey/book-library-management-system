@@ -167,10 +167,9 @@ public class BorrowingServiceImpl implements BorrowingService {
             return BorrowingStatus.RETURNED;
         }
 
-        if (borrowing.getStatus() == BorrowingStatus.OVERDUE
-                || (borrowing.getStatus() == BorrowingStatus.BORROWED
+        if (borrowing.getStatus() != BorrowingStatus.RETURNED
                 && borrowing.getDueDate() != null
-                && borrowing.getDueDate().isBefore(LocalDate.now()))) {
+                && borrowing.getDueDate().isBefore(LocalDate.now())) {
             return BorrowingStatus.OVERDUE;
         }
 
@@ -274,9 +273,9 @@ public class BorrowingServiceImpl implements BorrowingService {
         String searchStatus = status.trim().toUpperCase();
 
         if (searchStatus.equals("OVERDUE")) {
-            return borrowingRepository.findAll()
+            return borrowingRepository.findByStatusAndDueDateBefore(
+                            BorrowingStatus.BORROWED, LocalDate.now())
                     .stream()
-                    .filter(b -> getDisplayStatus(b) == BorrowingStatus.OVERDUE)
                     .map(this::mapToResponse)
                     .toList();
         }
@@ -312,7 +311,7 @@ public class BorrowingServiceImpl implements BorrowingService {
             BorrowingRequest request) {
 
         // 1. Find borrowing record
-        Borrowing borrowing = borrowingRepository.findById(id)
+        Borrowing borrowing = borrowingRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Borrowing record not found."
@@ -320,9 +319,9 @@ public class BorrowingServiceImpl implements BorrowingService {
                 );
 
         // 2. Check borrowing status
-        if (borrowing.getStatus() != BorrowingStatus.BORROWED) {
+        if (borrowing.getStatus() == BorrowingStatus.RETURNED) {
             throw new IllegalStateException(
-                    "Only active borrowings can have their due date updated."
+                    "Returned borrowings cannot have their due date updated."
             );
         }
 
@@ -336,6 +335,7 @@ public class BorrowingServiceImpl implements BorrowingService {
 
         // 4. Update due date
         borrowing.setDueDate(request.getDueDate());
+        borrowing.setStatus(BorrowingStatus.BORROWED);
 
         // 5. Update timestamp
         borrowing.setUpdatedAt(LocalDateTime.now());

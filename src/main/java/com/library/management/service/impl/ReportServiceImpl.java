@@ -5,6 +5,7 @@ import com.library.management.dto.response.BorrowingReportResponse;
 import com.library.management.dto.response.FineReportResponse;
 import com.library.management.dto.response.MemberActivityResponse;
 import com.library.management.dto.response.ReportSummaryResponse;
+import com.library.management.enums.BorrowingStatus;
 import com.library.management.enums.FineStatus;
 import com.library.management.repository.BookRepository;
 import com.library.management.repository.BorrowingRepository;
@@ -71,6 +72,12 @@ public class ReportServiceImpl implements ReportService {
                     startDate,
                     endDate
                 )
+        );
+        response.setCurrentlyOverdue(
+            borrowingRepository.countByStatusAndDueDateLessThan(
+                BorrowingStatus.BORROWED,
+                LocalDate.now()
+            )
         );
         response.setTotalFines(
             startDate == null

@@ -46,11 +46,12 @@ public class DashboardServiceImpl implements DashboardService {
         response.setTotalMembers(memberRepository.count());
 
         response.setActiveBorrowings(
-                borrowingRepository.countByStatus(BorrowingStatus.BORROWED)
+                borrowingRepository.countByStatusAndDueDateGreaterThanEqual(
+                        BorrowingStatus.BORROWED, LocalDate.now())
         );
 
         response.setOverdueBooks(
-                borrowingRepository.countByStatusAndDueDateBefore(
+                borrowingRepository.countByStatusAndDueDateLessThan(
                         BorrowingStatus.BORROWED,
                         LocalDate.now()
                 )

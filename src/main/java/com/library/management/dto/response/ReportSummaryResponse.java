@@ -7,6 +7,7 @@ public class ReportSummaryResponse {
     private long totalBooks;
     private long totalMembers;
     private long totalBorrowings;
+    private long currentlyOverdue;
     private BigDecimal totalFines;
 
     public long getTotalBooks() {
@@ -31,6 +32,14 @@ public class ReportSummaryResponse {
 
     public void setTotalBorrowings(long totalBorrowings) {
         this.totalBorrowings = totalBorrowings;
+    }
+
+    public long getCurrentlyOverdue() {
+        return currentlyOverdue;
+    }
+
+    public void setCurrentlyOverdue(long currentlyOverdue) {
+        this.currentlyOverdue = currentlyOverdue;
     }
 
     public BigDecimal getTotalFines() {

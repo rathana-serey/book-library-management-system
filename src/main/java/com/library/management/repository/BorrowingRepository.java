@@ -3,19 +3,22 @@ package com.library.management.repository;
 
 import com.library.management.entity.Borrowing;
 import com.library.management.enums.BorrowingStatus;
-
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-import com.library.management.enums.BorrowingStatus;
-import java.time.LocalDate;
-
 public interface BorrowingRepository
         extends JpaRepository<Borrowing, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Borrowing b WHERE b.id = :id")
+    Optional<Borrowing> findByIdForUpdate(@Param("id") Long id);
 
     // Find borrowing by borrowing code
     Optional<Borrowing> findByBorrowingCode(String borrowingCode);
@@ -55,10 +58,11 @@ public interface BorrowingRepository
     );
     long countByStatus(BorrowingStatus status);
 
-    long countByStatusAndDueDateBefore(
-        BorrowingStatus status,
-        LocalDate dueDate
-    );
+    long countByStatusAndDueDateLessThan(BorrowingStatus status, LocalDate dueDate);
+
+    long countByStatusAndDueDateGreaterThanEqual(BorrowingStatus status, LocalDate dueDate);
+
+    List<Borrowing> findByStatusAndDueDateBefore(BorrowingStatus status, LocalDate dueDate);
 
     long countByBorrowingDateBetween(LocalDate start, LocalDate end);
 

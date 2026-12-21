@@ -52,7 +52,7 @@ public class ReturnServiceImpl implements ReturnService {
     public BorrowingResponse returnBook(Long borrowingId) {
 
         // 1. Find borrowing record
-        Borrowing borrowing = borrowingRepository.findById(borrowingId)
+        Borrowing borrowing = borrowingRepository.findByIdForUpdate(borrowingId)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Borrowing record not found."
@@ -91,6 +91,12 @@ public class ReturnServiceImpl implements ReturnService {
 
         // 7. Automatically create fine if returned late
         if (overdueDays > 0) {
+
+            if (fineRepository.existsByBorrowingId(borrowingId)) {
+                throw new IllegalStateException(
+                        "A fine already exists for this borrowing. Please review it before returning the book again."
+                );
+            }
 
             Fine fine = new Fine();
 
