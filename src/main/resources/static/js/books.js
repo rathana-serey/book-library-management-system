@@ -10,8 +10,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     bindEvents();
     showFlashMessage();
     await loadCategoriesDropdown();
-    await loadBooks();
+    applyHomepageQuery();
 });
+
+async function applyHomepageQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const keyword = params.get('keyword') || '';
+    const categoryId = params.get('categoryId') || '';
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+
+    if (searchInput) searchInput.value = keyword;
+    if (categoryFilter) categoryFilter.value = categoryId;
+    updateClearButton();
+    await loadBooks(keyword, categoryId);
+}
 
 function bindEvents() {
     const searchInput = document.getElementById('searchInput');

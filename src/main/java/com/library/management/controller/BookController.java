@@ -35,14 +35,14 @@ public class BookController {
 
     // Get All Books
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<List<BookResponse>> getAllBooks() {
         return ResponseEntity.ok(bookService.getAllBooks());
     }
 
     // Get Book By ID
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<BookResponse> getBookById(
             @PathVariable Long id) {
         return ResponseEntity.ok(bookService.getBookById(id));
@@ -67,7 +67,7 @@ public class BookController {
 
     // Search Books
     @GetMapping("/search")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<List<BookResponse>> searchBooks(
             @RequestParam String keyword) {
         return ResponseEntity.ok(bookService.searchBooks(keyword));
@@ -75,7 +75,7 @@ public class BookController {
 
     // Get Books By Category
     @GetMapping("/category/{categoryId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<List<BookResponse>> getBooksByCategory(
             @PathVariable Long categoryId) {
         return ResponseEntity.ok(
