@@ -41,6 +41,25 @@ public class BorrowingController {
                 .body(response);
     }
 
+    @PostMapping("/me")
+    @PreAuthorize("hasRole('MEMBER')")
+    public ResponseEntity<BorrowingResponse> createMyBorrowing(
+            @RequestBody BorrowingRequest request,
+            Authentication authentication) {
+
+        Member member = memberRepository.findByUserEmail(authentication.getName())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Member profile not found.")
+                );
+
+        request.setMemberId(member.getId());
+
+        BorrowingResponse response =
+                borrowingService.createBorrowing(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
     // Get all borrowings
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")

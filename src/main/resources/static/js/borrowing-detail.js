@@ -5,10 +5,11 @@ let dueDateModalInstance = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     dueDateModalInstance = new bootstrap.Modal(document.getElementById('dueDateModal'));
-
-    document.getElementById('openDueDateBtn').addEventListener('click', openDueDateModal);
+    const openDueDateBtn = document.getElementById('openDueDateBtn');
+    const openReturnBtn = document.getElementById('openReturnBtn');
+    if (openDueDateBtn) openDueDateBtn.addEventListener('click', openDueDateModal);
+    if (openReturnBtn) openReturnBtn.addEventListener('click', openReturnModal);
     document.getElementById('dueDateForm').addEventListener('submit', handleDueDateSubmit);
-    document.getElementById('openReturnBtn').addEventListener('click', openReturnModal);
 
     await loadBorrowingDetail();
 });
@@ -28,71 +29,109 @@ async function loadBorrowingDetail() {
         const canManage = role === 'ADMIN' || role === 'LIBRARIAN';
 
         const openBtn = document.getElementById('openDueDateBtn');
-        openBtn.classList.toggle('d-none', !canManage || currentBorrowing.status !== 'BORROWED');
+        if (openBtn) openBtn.classList.toggle('d-none', !canManage || currentBorrowing.status !== 'BORROWED');
 
         const returnBtn = document.getElementById('openReturnBtn');
         const canReturn = currentBorrowing.status === 'BORROWED' || currentBorrowing.status === 'OVERDUE';
-        returnBtn.classList.toggle('d-none', !canManage || !canReturn);
+        if (returnBtn) returnBtn.classList.toggle('d-none', !canManage || !canReturn);
 
-        const badgeClass = currentBorrowing.status === 'RETURNED'
-            ? 'lib-stock-ok'
-            : currentBorrowing.status === 'OVERDUE'
-                ? 'lib-stock-empty'
-                : 'lib-status-borrowed';
+        const [book, member] = await Promise.all([
+            fetch(`/api/books/${currentBorrowing.bookId}`).then((r) =>
+                r.ok ? r.json() : null
+            ),
+            fetch(role === 'MEMBER'
+                ? '/api/members/me'
+                : `/api/members/${currentBorrowing.memberId}`
+            ).then((r) => r.ok ? r.json() : null)
+        ]);
+
+        const status = getDisplayStatus(currentBorrowing);
+        const statusInfo = getBorrowingStatusInfo(status);
+        const daysRemaining = getDaysRemaining(currentBorrowing.dueDate);
+        const dueNote = getDueNote(currentBorrowing, status, daysRemaining);
+        const coverHtml = book?.coverImageUrl
+            ? `<img src="${escapeHtml(book.coverImageUrl)}" alt="${escapeHtml(book.title)}"
+                    class="lib-borrowing-detail-cover"
+                    onerror="this.outerHTML='<span class=\\'lib-borrowing-detail-cover-placeholder\\'><i class=\\'bi bi-book\\'></i></span>'">`
+            : `<span class="lib-borrowing-detail-cover-placeholder"><i class="bi bi-book"></i></span>`;
 
         card.innerHTML = `
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-4 border-bottom lib-panel-border">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="lib-page-icon" aria-hidden="true">
-                        <i class="bi bi-journal-check"></i>
-                    </div>
-                    <div>
-                        <h2 class="h4 fw-bold mb-0">${escapeHtml(currentBorrowing.borrowingCode)}</h2>
-                        <div class="small text-muted">${escapeHtml(currentBorrowing.bookTitle)}</div>
+            <section class="lib-borrowing-detail-hero mb-4">
+                <div class="lib-borrowing-detail-cover-wrap">${coverHtml}</div>
+                <div class="lib-borrowing-detail-main">
+                    <h2 class="lib-borrowing-detail-title">${escapeHtml(book?.title || currentBorrowing.bookTitle)}</h2>
+                    <div class="lib-borrowing-detail-meta">
+                        <div><i class="bi bi-person-fill"></i><strong>Author:</strong> ${escapeHtml(book?.author || '—')}</div>
+                        <div><i class="bi bi-upc-scan"></i><strong>ISBN:</strong> ${escapeHtml(book?.isbn || '—')}</div>
+                        <div><i class="bi bi-tag-fill"></i><strong>Category:</strong> ${escapeHtml(book?.categoryName || '—')}</div>
+                        <div><i class="bi bi-calendar3"></i><strong>Borrowing Date:</strong> ${formatDate(currentBorrowing.borrowingDate)}</div>
+                        <div><i class="bi bi-calendar-check"></i><strong>Due Date:</strong> ${formatDate(currentBorrowing.dueDate)}
+                            ${daysRemaining !== null && status !== 'RETURNED'
+                                ? `<span class="${daysRemaining < 0 ? 'text-danger' : 'text-primary'} ms-1">(${daysRemaining < 0 ? `${Math.abs(daysRemaining)} day(s) overdue` : `${daysRemaining} day(s) left`})</span>`
+                                : ''}
+                        </div>
                     </div>
                 </div>
-                <span class="lib-stock-badge ${badgeClass}">${escapeHtml(currentBorrowing.status)}</span>
-            </div>
+                <div class="lib-borrowing-detail-status">
+                    <span class="lib-borrowing-status-label">Status</span>
+                    <span class="lib-borrowing-status-badge ${statusInfo.className}">
+                        <i class="bi ${statusInfo.icon}"></i>${statusInfo.label}
+                    </span>
+                    ${canManage && status === 'BORROWED'
+                        ? `<button type="button" class="btn lib-borrowing-back-btn mt-2"
+                                onclick="openDueDateModal()">
+                                <i class="bi bi-calendar-event me-1"></i> Update Due Date
+                           </button>`
+                        : ''}
+                </div>
+            </section>
+
+            ${dueNote}
 
             <div class="row g-4">
-                <div class="col-md-6">
-                    <div class="lib-detail-label">Member</div>
-                    <div class="lib-detail-value">
-                        <a href="/members/${currentBorrowing.memberId}" class="text-decoration-none">
-                            ${escapeHtml(currentBorrowing.memberName)}
-                        </a>
-                        <div class="small text-muted">${escapeHtml(currentBorrowing.memberCode)}</div>
-                    </div>
+                <div class="col-lg-6">
+                    <section class="lib-borrowing-detail-card h-100">
+                        <header class="lib-borrowing-detail-card-header">
+                            <i class="bi bi-book"></i><h3>Book Information</h3>
+                        </header>
+                        <div class="lib-borrowing-detail-card-body">
+                            ${borrowingDetailRow('Title', book?.title || currentBorrowing.bookTitle)}
+                            ${borrowingDetailRow('Author', book?.author)}
+                            ${borrowingDetailRow('ISBN', book?.isbn)}
+                            ${borrowingDetailRow('Category', book?.categoryName)}
+                            ${borrowingDetailRow('Publisher', book?.publisher)}
+                            ${borrowingDetailRow('Publication Year', book?.publicationYear)}
+                        </div>
+                    </section>
                 </div>
-                <div class="col-md-6">
-                    <div class="lib-detail-label">Book</div>
-                    <div class="lib-detail-value">
-                        <a href="/books/${currentBorrowing.bookId}" class="text-decoration-none">
-                            ${escapeHtml(currentBorrowing.bookTitle)}
-                        </a>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="lib-detail-label">Borrowing Date</div>
-                    <div class="lib-detail-value">${formatDate(currentBorrowing.borrowingDate)}</div>
-                </div>
-                <div class="col-md-4">
-                    <div class="lib-detail-label">Due Date</div>
-                    <div class="lib-detail-value">${formatDate(currentBorrowing.dueDate)}</div>
-                </div>
-                <div class="col-md-4">
-                    <div class="lib-detail-label">Return Date</div>
-                    <div class="lib-detail-value">${currentBorrowing.returnDate ? formatDate(currentBorrowing.returnDate) : '—'}</div>
-                </div>
-                <div class="col-md-6">
-                    <div class="lib-detail-label">Created At</div>
-                    <div class="lib-detail-value text-muted">${formatDateTime(currentBorrowing.createdAt)}</div>
-                </div>
-                <div class="col-md-6">
-                    <div class="lib-detail-label">Last Updated</div>
-                    <div class="lib-detail-value text-muted">${formatDateTime(currentBorrowing.updatedAt)}</div>
+                <div class="col-lg-6">
+                    <section class="lib-borrowing-detail-card h-100">
+                        <header class="lib-borrowing-detail-card-header">
+                            <i class="bi bi-person-fill"></i><h3>Member Information</h3>
+                        </header>
+                        <div class="lib-borrowing-detail-card-body">
+                            ${borrowingDetailRow('Member Code', member?.memberCode || currentBorrowing.memberCode)}
+                            ${borrowingDetailRow('Full Name', member?.fullName || currentBorrowing.memberName)}
+                            ${borrowingDetailRow('Phone', member?.phone)}
+                            ${borrowingDetailRow('Address', member?.address)}
+                        </div>
+                    </section>
                 </div>
             </div>
+
+            <section class="lib-borrowing-return-card mt-4">
+                <div class="lib-borrowing-return-icon"><i class="bi bi-info-lg"></i></div>
+                <div class="lib-borrowing-return-copy">
+                    <strong>Return Information</strong>
+                    <span>Return Date: ${currentBorrowing.returnDate ? formatDate(currentBorrowing.returnDate) : '(Not returned)'}</span>
+                </div>
+                ${canManage && canReturn
+                    ? `<button type="button" class="btn lib-borrowing-return-btn ms-auto"
+                            onclick="openReturnModal(${currentBorrowing.id})">
+                            <i class="bi bi-box-arrow-in-left me-1"></i> Return Book
+                       </button>`
+                    : ''}
+            </section>
         `;
     } catch (error) {
         card.classList.add('d-none');
@@ -238,4 +277,89 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text ?? '';
     return div.innerHTML;
+}
+
+function borrowingDetailRow(label, value) {
+    return `
+        <div class="lib-borrowing-detail-row">
+            <span>${escapeHtml(label)}:</span>
+            <strong>${escapeHtml(value ?? '—')}</strong>
+        </div>`;
+}
+
+function getDisplayStatus(borrowing) {
+    if (borrowing.status === 'RETURNED') return 'RETURNED';
+    if (borrowing.status === 'OVERDUE' || (
+        borrowing.status === 'BORROWED'
+        && borrowing.dueDate
+        && borrowing.dueDate < getTodayDateString()
+    )) {
+        return 'OVERDUE';
+    }
+    return 'BORROWED';
+}
+
+function getBorrowingStatusInfo(status) {
+    if (status === 'RETURNED') {
+        return {
+            label: 'Returned',
+            className: 'lib-borrowing-status-returned',
+            icon: 'bi-check-circle-fill'
+        };
+    }
+    if (status === 'OVERDUE') {
+        return {
+            label: 'Overdue',
+            className: 'lib-borrowing-status-overdue',
+            icon: 'bi-exclamation-circle-fill'
+        };
+    }
+    return {
+        label: 'Borrowed',
+        className: 'lib-borrowing-status-borrowed',
+        icon: 'bi-check-circle-fill'
+    };
+}
+
+function getDaysRemaining(dueDate) {
+    if (!dueDate) return null;
+    const today = new Date(getTodayDateString() + 'T00:00:00');
+    const due = new Date(dueDate + 'T00:00:00');
+    if (Number.isNaN(today.getTime()) || Number.isNaN(due.getTime())) return null;
+    return Math.round((due - today) / 86400000);
+}
+
+function getTodayDateString() {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function getDueNote(borrowing, status, daysRemaining) {
+    if (status === 'RETURNED') {
+        return `
+            <section class="lib-borrowing-note-card mb-4">
+                <div class="lib-borrowing-note-icon lib-borrowing-note-ok">
+                    <i class="bi bi-check-lg"></i>
+                </div>
+                <div><strong>This book has been returned.</strong><span>${formatDate(borrowing.returnDate)}</span></div>
+            </section>`;
+    }
+    if (status === 'OVERDUE') {
+        return `
+            <section class="lib-borrowing-note-card lib-borrowing-note-danger mb-4">
+                <div class="lib-borrowing-note-icon lib-borrowing-note-error">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                </div>
+                <div><strong>This book is overdue.</strong><span>Please return it at the library front desk.</span></div>
+            </section>`;
+    }
+    return `
+        <section class="lib-borrowing-note-card mb-4">
+            <div class="lib-borrowing-note-icon">
+                <i class="bi bi-info-lg"></i>
+            </div>
+            <div><strong>Please return this book before the due date.</strong>
+                <span>${daysRemaining !== null ? `${daysRemaining} day(s) remaining.` : 'Check the due date above.'}</span>
+            </div>
+        </section>`;
 }

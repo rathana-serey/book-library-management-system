@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+
 
 import java.util.List;
 
@@ -86,6 +88,16 @@ public class MemberController {
 
         return ResponseEntity.ok(
             memberService.searchMembers(keyword)
+        );
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("hasRole('MEMBER')")
+    public ResponseEntity<MemberResponse> getMyProfile(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+            memberService.getMemberByEmail(authentication.getName())
         );
     }
 }

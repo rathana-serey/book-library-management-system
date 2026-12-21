@@ -2,6 +2,17 @@
 
 A web-based library management application built with Spring Boot. It provides a browser interface for library work and a REST API for managing books, members, borrowing records, returns, fines, users, and reports. MySQL stores the application data.
 
+## Project Objectives
+
+This project was developed to demonstrate practical skills in Java backend development, including:
+
+- Building RESTful APIs with Spring Boot.
+- Designing a relational database with MySQL and JPA entities.
+- Implementing authentication and role-based authorization.
+- Applying business logic for borrowing, returning, overdue records, and fines.
+- Developing a full-stack web application with Thymeleaf, JavaScript, HTML, CSS, and Bootstrap.
+- Building searchable, filterable management dashboards and admin reports.
+
 ## Contents
 
 - [Features](#features)
@@ -11,6 +22,7 @@ A web-based library management application built with Spring Boot. It provides a
 - [Roles and access](#roles-and-access)
 - [Portfolio demo walkthrough](#portfolio-demo-walkthrough)
 - [Database model](#database-model)
+- [Screenshots](#screenshots)
 - [Requirements](#requirements)
 - [Configuration and setup](#configuration-and-setup)
 - [Running the application](#running-the-application)
@@ -81,7 +93,7 @@ When a book is returned, the system prevents a duplicate return, records the ret
 fine amount = overdue days x 0.50
 ```
 
-The project does not specify a currency for this amount. A librarian or administrator can mark an unpaid fine as paid; the payment timestamp is then recorded.
+The UI displays fine amounts in US dollars (`$`). A librarian or administrator can mark an unpaid fine as paid; the payment timestamp is then recorded.
 
 Active borrowings past their due date are presented as `OVERDUE` in borrowing responses and the UI. This is calculated when borrowing data is returned; it does not automatically change the borrowing status stored in the database. Fines are calculated when a late book is returned, not accrued or created automatically each day.
 
@@ -135,6 +147,91 @@ Hibernate maps the following entities to database tables:
 | `Fine` / `fines` | Fine amount, overdue days, payment status, and timestamps; one fine is associated with a borrowing. |
 
 Relationships use foreign keys. ISBN, member code, borrowing code, category name, and user email are configured as unique values. Database schema updates are configured through Hibernate's `ddl-auto=update` setting.
+
+### Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    USER ||--o| MEMBER : "has profile"
+    CATEGORY ||--o{ BOOK : "contains"
+    MEMBER ||--o{ BORROWING : "creates"
+    BOOK ||--o{ BORROWING : "is borrowed"
+    BORROWING ||--o| FINE : "may have"
+
+    USER {
+        bigint id PK
+        varchar email UK
+        varchar password
+        varchar role
+        boolean enabled
+    }
+
+    MEMBER {
+        bigint id PK
+        bigint user_id FK "unique"
+        varchar member_code UK
+        varchar status
+    }
+
+    CATEGORY {
+        bigint id PK
+        varchar name UK
+    }
+
+    BOOK {
+        bigint id PK
+        bigint category_id FK
+        varchar isbn UK
+        int total_copies
+        int available_copies
+    }
+
+    BORROWING {
+        bigint id PK
+        varchar borrowing_code UK
+        bigint member_id FK
+        bigint book_id FK
+        date borrowing_date
+        date due_date
+        date return_date
+        varchar status
+    }
+
+    FINE {
+        bigint id PK
+        bigint borrowing_id FK "unique"
+        decimal amount
+        int overdue_days
+        varchar status
+        datetime paid_at
+    }
+```
+
+## Screenshots
+
+### Homepage
+![Homepage](screenshots/homepage.png)
+
+### Admin Dashboard
+![Admin Dashboard](screenshots/dashboard.png)
+
+### Book Management
+![Book Management](screenshots/books.png)
+
+### Category Management
+![Category Management](screenshots/categories.png)
+
+### Member Management
+![Member Management](screenshots/members.png)
+
+### Borrowing Management
+![Borrowing Management](screenshots/borrowings.png)
+
+### Fine Management
+![Fine Management](screenshots/fines.png)
+
+### Library Reports
+![Library Reports](screenshots/reports.png)
 
 ## Requirements
 
@@ -225,7 +322,7 @@ Common API responses include `400 Bad Request` for invalid input, `401 Unauthori
 
 ## Tests
 
-The repository contains tests for application context loading, controllers, a service implementation, and a report repository. Run the test suite with:
+The test suite includes application context loading, authentication and home view controller tests, report repository queries, user service tests, and borrowing overdue-status tests. Run the suite with:
 
 ```bash
 ./mvnw test

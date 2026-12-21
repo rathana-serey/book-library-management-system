@@ -127,7 +127,7 @@ switch (role) {
         break;
 
     case 'MEMBER':
-        redirectUrl = '/borrowings';
+        redirectUrl = '/';
         break;
 
     default:

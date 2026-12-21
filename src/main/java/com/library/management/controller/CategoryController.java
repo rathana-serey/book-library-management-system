@@ -38,7 +38,7 @@ public class CategoryController {
 
     // GET ALL CATEGORIES
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<List<CategoryResponse>> getAllCategories() {
 
         return ResponseEntity.ok(categoryService.getAllCategories());
@@ -46,7 +46,7 @@ public class CategoryController {
 
     // GET CATEGORY BY ID
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<CategoryResponse> getCategoryById(
             @PathVariable Long id) {
 
@@ -78,7 +78,7 @@ public class CategoryController {
 
     // SEARCH CATEGORY
     @GetMapping("/search")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN', 'MEMBER')")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<List<CategoryResponse>> searchCategories(
             @RequestParam String keyword) {
 

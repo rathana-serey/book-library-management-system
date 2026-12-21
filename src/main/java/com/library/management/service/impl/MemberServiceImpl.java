@@ -198,6 +198,17 @@ public class MemberServiceImpl implements MemberService {
             .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public MemberResponse getMemberByEmail(String email) {
+        Member member = memberRepository.findByUserEmail(email)
+            .orElseThrow(() ->
+                new IllegalArgumentException("Member profile not found.")
+            );
+
+        return mapToResponse(member);
+    }
+
 
     private String generateMemberCode() {
 
