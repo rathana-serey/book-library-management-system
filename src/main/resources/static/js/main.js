@@ -374,6 +374,7 @@ function initRouteAccess() {
 
     if (!session && (
         path.startsWith('/profile') ||
+        path.startsWith('/notifications') ||
         path.startsWith('/dashboard') ||
         path.startsWith('/admin') ||
         path.startsWith('/librarian') ||

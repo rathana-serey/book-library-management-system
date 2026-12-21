@@ -95,6 +95,13 @@
             <span>My Profile</span>
         </a>
         <a class="lib-side-link"
+           th:classappend="${activePage == 'notifications'} ? ' active' : ''"
+           th:href="@{/notifications}"
+           data-role="MEMBER">
+            <i class="bi bi-bell"></i>
+            <span>Notifications</span>
+        </a>
+        <a class="lib-side-link"
            th:classappend="${activePage == 'users'} ? ' active' : ''"
            th:href="@{/users}"
            data-role="ADMIN">

@@ -64,6 +64,12 @@ public interface BorrowingRepository
 
     List<Borrowing> findByStatusAndDueDateBefore(BorrowingStatus status, LocalDate dueDate);
 
+    List<Borrowing> findByStatusAndDueDateBetween(
+            BorrowingStatus status,
+            LocalDate startDate,
+            LocalDate endDate
+    );
+
     long countByBorrowingDateBetween(LocalDate start, LocalDate end);
 
     @Query(value = """

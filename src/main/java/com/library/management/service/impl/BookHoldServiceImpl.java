@@ -18,7 +18,9 @@ import java.util.List;
 
 import com.library.management.entity.Borrowing;
 import com.library.management.enums.BorrowingStatus;
+import com.library.management.enums.NotificationType;
 import com.library.management.repository.BorrowingRepository;
+import com.library.management.service.MemberNotificationService;
 
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -33,17 +35,20 @@ public class BookHoldServiceImpl implements BookHoldService {
     private final BookRepository bookRepository;
     private final MemberRepository memberRepository;
     private final BorrowingRepository borrowingRepository;
+    private final MemberNotificationService notificationService;
 
     public BookHoldServiceImpl(
             BookHoldRepository holdRepository,
             BookRepository bookRepository,
             MemberRepository memberRepository,
-            BorrowingRepository borrowingRepository
+            BorrowingRepository borrowingRepository,
+            MemberNotificationService notificationService
     ) {
         this.holdRepository = holdRepository;
         this.bookRepository = bookRepository;
         this.memberRepository = memberRepository;
         this.borrowingRepository = borrowingRepository;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -188,9 +193,18 @@ public class BookHoldServiceImpl implements BookHoldService {
         hold.setReadyAt(LocalDateTime.now());
         hold.setPickupExpiresAt(LocalDateTime.now().plusDays(3));
 
-        
-
-        return mapToResponse(holdRepository.save(hold));
+        BookHold readyHold = holdRepository.save(hold);
+        notificationService.createIfAbsent(
+                readyHold.getMember(),
+                NotificationType.HOLD_READY,
+                "Reserved book ready for pickup",
+                "“" + readyHold.getBook().getTitle()
+                        + "” is ready for pickup before "
+                        + readyHold.getPickupExpiresAt() + ".",
+                "/books/" + readyHold.getBook().getId(),
+                "HOLD_READY:" + readyHold.getId()
+        );
+        return mapToResponse(readyHold);
     }
 
     @Override
