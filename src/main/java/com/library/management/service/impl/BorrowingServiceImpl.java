@@ -72,7 +72,7 @@ public class BorrowingServiceImpl implements BorrowingService {
         }
 
         // 4. Find book
-        Book book = bookRepository.findById(request.getBookId())
+        Book book = bookRepository.findByIdForUpdate(request.getBookId())
                 .orElseThrow(() ->
                         new IllegalArgumentException("Book not found.")
                 );
@@ -163,6 +163,23 @@ public class BorrowingServiceImpl implements BorrowingService {
         return response;
     }
 
+<<<<<<< Updated upstream
+=======
+    private BorrowingStatus getDisplayStatus(Borrowing borrowing) {
+        if (borrowing.getStatus() == BorrowingStatus.RETURNED) {
+            return BorrowingStatus.RETURNED;
+        }
+
+        if (borrowing.getStatus() != BorrowingStatus.RETURNED
+                && borrowing.getDueDate() != null
+                && borrowing.getDueDate().isBefore(LocalDate.now())) {
+            return BorrowingStatus.OVERDUE;
+        }
+
+        return BorrowingStatus.BORROWED;
+    }
+
+>>>>>>> Stashed changes
 
 
     @Override
@@ -257,6 +274,19 @@ public class BorrowingServiceImpl implements BorrowingService {
             );
         }
 
+<<<<<<< Updated upstream
+=======
+        String searchStatus = status.trim().toUpperCase();
+
+        if (searchStatus.equals("OVERDUE")) {
+            return borrowingRepository.findByStatusAndDueDateBefore(
+                            BorrowingStatus.BORROWED, LocalDate.now())
+                    .stream()
+                    .map(this::mapToResponse)
+                    .toList();
+        }
+
+>>>>>>> Stashed changes
         BorrowingStatus borrowingStatus;
 
         try {
@@ -282,7 +312,7 @@ public class BorrowingServiceImpl implements BorrowingService {
             BorrowingRequest request) {
 
         // 1. Find borrowing record
-        Borrowing borrowing = borrowingRepository.findById(id)
+        Borrowing borrowing = borrowingRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Borrowing record not found."
@@ -290,9 +320,9 @@ public class BorrowingServiceImpl implements BorrowingService {
                 );
 
         // 2. Check borrowing status
-        if (borrowing.getStatus() != BorrowingStatus.BORROWED) {
+        if (borrowing.getStatus() == BorrowingStatus.RETURNED) {
             throw new IllegalStateException(
-                    "Only active borrowings can have their due date updated."
+                    "Returned borrowings cannot have their due date updated."
             );
         }
 
@@ -306,6 +336,7 @@ public class BorrowingServiceImpl implements BorrowingService {
 
         // 4. Update due date
         borrowing.setDueDate(request.getDueDate());
+        borrowing.setStatus(BorrowingStatus.BORROWED);
 
         // 5. Update timestamp
         borrowing.setUpdatedAt(LocalDateTime.now());

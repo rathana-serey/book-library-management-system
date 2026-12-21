@@ -9,6 +9,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body class="lib-admin-body">
+<<<<<<< Updated upstream
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 fw-bold mb-0">Library Reports</h1>
@@ -21,6 +22,134 @@
         <div class="col-md-4"><div class="lib-panel p-4"><div class="text-muted">Active Borrowings</div><div id="reportBorrowings" class="h2 mb-0">—</div></div></div>
         <div class="col-md-6"><div class="lib-panel p-4"><div class="text-muted">Overdue Books</div><div id="reportOverdue" class="h2 mb-0">—</div></div></div>
         <div class="col-md-6"><div class="lib-panel p-4"><div class="text-muted">Unpaid Fine Amount</div><div id="reportFines" class="h2 mb-0">$0.00</div></div></div>
+=======
+<div class="lib-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar(${activePage})}"></aside>
+
+    <div class="lib-main">
+        <header class="lib-topbar">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn lib-topbar-toggle d-lg-none" type="button"
+                        data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-label="Open menu">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+                <span class="text-muted small d-none d-sm-inline">Library Administration</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="themeToggleBtn" class="btn lib-topbar-icon-btn"
+                        title="Toggle color theme" aria-label="Toggle color theme">
+                    <i class="bi bi-sun-fill" id="themeToggleIcon"></i>
+                </button>
+                <span class="lib-user-pill"><i class="bi bi-person-circle"></i><span>Admin</span></span>
+            </div>
+        </header>
+
+        <main class="container-fluid px-3 px-md-4 py-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="lib-page-icon"><i class="bi bi-bar-chart-line"></i></div>
+                    <div>
+                        <h1 class="h3 fw-bold mb-0">Library Reports</h1>
+                        <p class="text-muted small mb-0">View detailed reports and statistics of the library system</p>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="dateFilter" class="form-select report-date-filter" aria-label="Date filter">
+                        <option value="30">Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                        <option value="180">Last 6 Months</option>
+                        <option value="365">Last Year</option>
+                        <option value="all">All Time</option>
+                    </select>
+                    <button type="button" id="exportPdfBtn" class="btn lib-btn-primary rounded-3 px-3 py-2">
+                        <i class="bi bi-download me-1"></i> Export PDF
+                    </button>
+                </div>
+            </div>
+
+            <div id="reportError" class="alert alert-danger d-none" role="alert"></div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-sm-6 col-xl">
+                    <div class="lib-panel p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div><div class="lib-detail-label mb-1">Total Books</div><div class="h4 fw-bold mb-0" id="statTotalBooks">—</div></div>
+                        <span class="lib-page-icon"><i class="bi bi-book"></i></span>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl">
+                    <div class="lib-panel p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div><div class="lib-detail-label mb-1">Total Members</div><div class="h4 fw-bold mb-0" id="statTotalMembers">—</div></div>
+                        <span class="lib-page-icon"><i class="bi bi-people"></i></span>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl">
+                    <div class="lib-panel p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div><div class="lib-detail-label mb-1">Total Borrowings</div><div class="h4 fw-bold mb-0" id="statTotalBorrowings">—</div></div>
+                        <span class="lib-page-icon"><i class="bi bi-arrow-left-right"></i></span>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl">
+                    <div class="lib-panel p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div><div class="lib-detail-label mb-1">Currently Overdue</div><div class="h4 fw-bold mb-0" id="statCurrentlyOverdue">—</div></div>
+                        <span class="lib-stat-icon-unpaid"><i class="bi bi-clock-history"></i></span>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl">
+                    <div class="lib-panel p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div><div class="lib-detail-label mb-1">Total Fines</div><div class="h4 fw-bold mb-0" id="statTotalFines">$0.00</div></div>
+                        <span class="lib-stat-icon-unpaid"><i class="bi bi-cash-coin"></i></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-lg-5">
+                    <div class="lib-panel p-3 h-100">
+                        <h2 class="h6 fw-bold mb-3"><i class="bi bi-book text-primary me-2"></i>Book Overview</h2>
+                        <div class="report-chart-wrap"><canvas id="bookOverviewChart"></canvas></div>
+                        <div id="bookOverviewLegend" class="report-chart-legend"></div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="lib-panel p-3 h-100">
+                        <h2 class="h6 fw-bold mb-3"><i class="bi bi-graph-up text-primary me-2"></i>Borrowing Trend</h2>
+                        <div class="report-chart-wrap"><canvas id="borrowingTrendChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="lib-panel h-100">
+                        <div class="d-flex align-items-center justify-content-between p-3 border-bottom lib-panel-border">
+                            <h2 class="h6 fw-bold mb-0"><i class="bi bi-trophy text-primary me-2"></i>Top Borrowed Books</h2>
+                            <span class="small text-muted">Top 5</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table lib-table align-middle mb-0">
+                                <thead><tr><th style="width:50px;">#</th><th>Book Title</th><th class="text-end">Borrow Count</th></tr></thead>
+                                <tbody id="topBooksTableBody"><tr><td colspan="3" class="text-center py-4 text-muted">Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="lib-panel h-100">
+                        <div class="d-flex align-items-center justify-content-between p-3 border-bottom lib-panel-border">
+                            <h2 class="h6 fw-bold mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>Member Activity</h2>
+                            <span class="small text-muted">Top 5</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table lib-table align-middle mb-0">
+                                <thead><tr><th style="width:50px;">#</th><th>Member Name</th><th class="text-end">Borrow Count</th><th>Status</th></tr></thead>
+                                <tbody id="memberActivityTableBody"><tr><td colspan="4" class="text-center py-4 text-muted">Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+>>>>>>> Stashed changes
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
