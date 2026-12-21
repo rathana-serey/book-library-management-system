@@ -3,6 +3,7 @@ package com.library.management.service;
 
 import com.library.management.dto.request.BorrowingRequest;
 import com.library.management.dto.response.BorrowingResponse;
+import com.library.management.dto.response.BorrowingRequestResponse;
 
 import java.util.List;
 
@@ -10,6 +11,12 @@ public interface BorrowingService {
 
     // Create a new borrowing record
     BorrowingResponse createBorrowing(BorrowingRequest request);
+
+    BorrowingRequestResponse submitBorrowingRequest(Long memberId, BorrowingRequest request);
+    List<BorrowingRequestResponse> getBorrowingRequestsByMember(Long memberId);
+    List<BorrowingRequestResponse> getPendingBorrowingRequests();
+    BorrowingResponse approveBorrowingRequest(Long requestId);
+    BorrowingRequestResponse rejectBorrowingRequest(Long requestId);
 
     // Get all borrowing records
     List<BorrowingResponse> getAllBorrowings();

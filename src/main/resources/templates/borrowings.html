@@ -69,6 +69,24 @@
                 <button type="button" class="btn-close" aria-label="Close" onclick="hidePageAlert()"></button>
             </div>
 
+            <section class="lib-panel mb-3" id="borrowingRequestsPanel" data-role="ADMIN,LIBRARIAN,MEMBER">
+                <div class="p-3 border-bottom lib-panel-border d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h5 fw-bold mb-1" id="borrowingRequestsTitle">Borrowing Requests</h2>
+                        <p class="small text-muted mb-0" id="borrowingRequestsSubtitle">Review member requests before creating a borrowing.</p>
+                    </div>
+                    <span class="badge text-bg-warning" id="pendingRequestCount">0 pending</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table lib-table align-middle mb-0">
+                        <thead id="borrowingRequestsHead"></thead>
+                        <tbody id="borrowingRequestsBody">
+                            <tr><td class="text-center py-4 text-muted">Loading requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
             <!-- Search & Status Filter Toolbar -->
             <div class="lib-panel mb-3 p-3">
                 <form id="filterForm" class="row g-2 align-items-center">

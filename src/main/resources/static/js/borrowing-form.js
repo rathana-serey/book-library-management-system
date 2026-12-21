@@ -144,7 +144,7 @@ async function handleSubmit(event) {
         sessionStorage.setItem(
             'borrowingFlashMessage',
             isMember
-                ? 'Borrowing request created successfully.'
+                ? 'Borrowing request submitted. It is pending librarian approval.'
                 : 'Borrowing created successfully.'
         );
         window.location.href = '/borrowings';

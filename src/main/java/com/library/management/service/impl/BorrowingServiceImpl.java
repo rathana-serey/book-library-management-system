@@ -11,6 +11,9 @@ import com.library.management.enums.MemberStatus;
 
 import com.library.management.dto.request.BorrowingRequest;
 import com.library.management.dto.response.BorrowingResponse;
+import com.library.management.dto.response.BorrowingRequestResponse;
+import com.library.management.entity.BorrowingRequestEntity;
+import com.library.management.enums.BorrowingRequestStatus;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,6 +23,7 @@ import com.library.management.service.BorrowingService;
 import com.library.management.repository.BorrowingRepository;
 import com.library.management.repository.MemberRepository;
 import com.library.management.repository.BookRepository;
+import com.library.management.repository.BorrowingRequestRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,15 +39,18 @@ public class BorrowingServiceImpl implements BorrowingService {
     private final BorrowingRepository borrowingRepository;
     private final MemberRepository memberRepository;
     private final BookRepository bookRepository;
+    private final BorrowingRequestRepository borrowingRequestRepository;
 
     public BorrowingServiceImpl(
             BorrowingRepository borrowingRepository,
             MemberRepository memberRepository,
-            BookRepository bookRepository) {
+            BookRepository bookRepository,
+            BorrowingRequestRepository borrowingRequestRepository) {
 
         this.borrowingRepository = borrowingRepository;
         this.memberRepository = memberRepository;
         this.bookRepository = bookRepository;
+        this.borrowingRequestRepository = borrowingRequestRepository;
     }
 
 
@@ -72,7 +79,7 @@ public class BorrowingServiceImpl implements BorrowingService {
         }
 
         // 4. Find book
-        Book book = bookRepository.findById(request.getBookId())
+        Book book = bookRepository.findByIdForUpdate(request.getBookId())
                 .orElseThrow(() ->
                         new IllegalArgumentException("Book not found.")
                 );
@@ -109,6 +116,120 @@ public class BorrowingServiceImpl implements BorrowingService {
 
         // 10. Return response
         return mapToResponse(savedBorrowing);
+    }
+
+    @Override
+    public BorrowingRequestResponse submitBorrowingRequest(Long memberId, BorrowingRequest request) {
+        validateFutureDueDate(request.getDueDate(), "Due date must be a future date.");
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("Member not found."));
+        if (member.getStatus() != MemberStatus.ACTIVE) {
+            throw new IllegalStateException("This member is not active.");
+        }
+        Book book = bookRepository.findByIdForUpdate(request.getBookId())
+                .orElseThrow(() -> new IllegalArgumentException("Book not found."));
+        if (book.getAvailableCopies() <= 0) {
+            throw new IllegalStateException("This book is currently unavailable.");
+        }
+        if (borrowingRequestRepository.existsByMemberIdAndBookIdAndStatus(
+                memberId, book.getId(), BorrowingRequestStatus.PENDING)) {
+            throw new IllegalStateException("You already have a pending request for this book.");
+        }
+        BorrowingRequestEntity entity = new BorrowingRequestEntity();
+        entity.setMember(member);
+        entity.setBook(book);
+        entity.setRequestedDueDate(request.getDueDate());
+        entity.setStatus(BorrowingRequestStatus.PENDING);
+        entity.setRequestedAt(LocalDateTime.now());
+        return mapToRequestResponse(borrowingRequestRepository.save(entity));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BorrowingRequestResponse> getBorrowingRequestsByMember(Long memberId) {
+        if (!memberRepository.existsById(memberId)) throw new IllegalArgumentException("Member not found.");
+        return borrowingRequestRepository.findByMemberIdOrderByRequestedAtDesc(memberId)
+                .stream().map(this::mapToRequestResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BorrowingRequestResponse> getPendingBorrowingRequests() {
+        return borrowingRequestRepository.findByStatusOrderByRequestedAtAsc(BorrowingRequestStatus.PENDING)
+                .stream().map(this::mapToRequestResponse).toList();
+    }
+
+    @Override
+    public BorrowingResponse approveBorrowingRequest(Long requestId) {
+        BorrowingRequestEntity request = borrowingRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Borrowing request not found."));
+        if (request.getStatus() != BorrowingRequestStatus.PENDING) {
+            throw new IllegalStateException("This borrowing request has already been reviewed.");
+        }
+        if (request.getRequestedDueDate() == null || !request.getRequestedDueDate().isAfter(LocalDate.now())) {
+            throw new IllegalStateException("The requested due date has passed. Ask the member to submit a new request.");
+        }
+        Member member = request.getMember();
+        if (member.getStatus() != MemberStatus.ACTIVE) {
+            throw new IllegalStateException("This member is not active.");
+        }
+        Book book = bookRepository.findByIdForUpdate(request.getBook().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Book not found."));
+        if (book.getAvailableCopies() <= 0) {
+            throw new IllegalStateException("This book is no longer available. The request remains pending.");
+        }
+        Borrowing borrowing = new Borrowing();
+        borrowing.setBorrowingCode(generateBorrowingCode());
+        borrowing.setMember(member);
+        borrowing.setBook(book);
+        borrowing.setBorrowingDate(LocalDate.now());
+        borrowing.setDueDate(request.getRequestedDueDate());
+        borrowing.setStatus(BorrowingStatus.BORROWED);
+        borrowing.setCreatedAt(LocalDateTime.now());
+        borrowing.setUpdatedAt(LocalDateTime.now());
+        book.setAvailableCopies(book.getAvailableCopies() - 1);
+        bookRepository.save(book);
+        Borrowing saved = borrowingRepository.save(borrowing);
+        request.setStatus(BorrowingRequestStatus.APPROVED);
+        request.setApprovedBorrowing(saved);
+        request.setReviewedAt(LocalDateTime.now());
+        borrowingRequestRepository.save(request);
+        return mapToResponse(saved);
+    }
+
+    @Override
+    public BorrowingRequestResponse rejectBorrowingRequest(Long requestId) {
+        BorrowingRequestEntity request = borrowingRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Borrowing request not found."));
+        if (request.getStatus() != BorrowingRequestStatus.PENDING) {
+            throw new IllegalStateException("This borrowing request has already been reviewed.");
+        }
+        request.setStatus(BorrowingRequestStatus.REJECTED);
+        request.setReviewedAt(LocalDateTime.now());
+        return mapToRequestResponse(borrowingRequestRepository.save(request));
+    }
+
+    private void validateFutureDueDate(LocalDate dueDate, String message) {
+        if (dueDate == null || !dueDate.isAfter(LocalDate.now())) throw new IllegalArgumentException(message);
+    }
+
+    private BorrowingRequestResponse mapToRequestResponse(BorrowingRequestEntity request) {
+        BorrowingRequestResponse response = new BorrowingRequestResponse();
+        response.setId(request.getId());
+        response.setMemberId(request.getMember().getId());
+        response.setMemberCode(request.getMember().getMemberCode());
+        response.setMemberName(request.getMember().getUser().getFullName());
+        response.setBookId(request.getBook().getId());
+        response.setBookTitle(request.getBook().getTitle());
+        response.setRequestedDueDate(request.getRequestedDueDate());
+        response.setStatus(request.getStatus());
+        response.setRequestedAt(request.getRequestedAt());
+        response.setReviewedAt(request.getReviewedAt());
+        if (request.getApprovedBorrowing() != null) {
+            response.setApprovedBorrowingId(request.getApprovedBorrowing().getId());
+            response.setApprovedBorrowingCode(request.getApprovedBorrowing().getBorrowingCode());
+        }
+        return response;
     }
 
 

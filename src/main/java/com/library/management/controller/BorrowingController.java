@@ -4,6 +4,7 @@ package com.library.management.controller;
 import com.library.management.service.BorrowingService;
 import com.library.management.dto.request.BorrowingRequest;
 import com.library.management.dto.response.BorrowingResponse;
+import com.library.management.dto.response.BorrowingRequestResponse;
 import com.library.management.entity.Member;
 import com.library.management.repository.MemberRepository;
 
@@ -43,7 +44,7 @@ public class BorrowingController {
 
     @PostMapping("/me")
     @PreAuthorize("hasRole('MEMBER')")
-    public ResponseEntity<BorrowingResponse> createMyBorrowing(
+    public ResponseEntity<BorrowingRequestResponse> createMyBorrowing(
             @RequestBody BorrowingRequest request,
             Authentication authentication) {
 
@@ -54,10 +55,36 @@ public class BorrowingController {
 
         request.setMemberId(member.getId());
 
-        BorrowingResponse response =
-                borrowingService.createBorrowing(request);
+        BorrowingRequestResponse response =
+                borrowingService.submitBorrowingRequest(member.getId(), request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/requests/me")
+    @PreAuthorize("hasRole('MEMBER')")
+    public ResponseEntity<List<BorrowingRequestResponse>> getMyBorrowingRequests(Authentication authentication) {
+        Member member = memberRepository.findByUserEmail(authentication.getName())
+                .orElseThrow(() -> new IllegalArgumentException("Member profile not found."));
+        return ResponseEntity.ok(borrowingService.getBorrowingRequestsByMember(member.getId()));
+    }
+
+    @GetMapping("/requests")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    public ResponseEntity<List<BorrowingRequestResponse>> getPendingBorrowingRequests() {
+        return ResponseEntity.ok(borrowingService.getPendingBorrowingRequests());
+    }
+
+    @PostMapping("/requests/{id}/approve")
+    @PreAuthorize("hasRole('LIBRARIAN')")
+    public ResponseEntity<BorrowingResponse> approveBorrowingRequest(@PathVariable Long id) {
+        return ResponseEntity.ok(borrowingService.approveBorrowingRequest(id));
+    }
+
+    @PostMapping("/requests/{id}/reject")
+    @PreAuthorize("hasRole('LIBRARIAN')")
+    public ResponseEntity<BorrowingRequestResponse> rejectBorrowingRequest(@PathVariable Long id) {
+        return ResponseEntity.ok(borrowingService.rejectBorrowingRequest(id));
     }
 
     // Get all borrowings

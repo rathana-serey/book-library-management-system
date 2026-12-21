@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     dueDateModalInstance = new bootstrap.Modal(document.getElementById('dueDateModal'));
     bindEvents();
     showFlashMessage();
-    await loadBorrowings();
+    await Promise.all([loadBorrowings(), loadBorrowingRequests()]);
 });
 
 function bindEvents() {
@@ -67,6 +67,69 @@ function showFlashMessage() {
         sessionStorage.removeItem('borrowingFlashMessage');
         showPageAlert(msg, 'success');
     }
+}
+
+async function loadBorrowingRequests() {
+    const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+    const head = document.getElementById('borrowingRequestsHead');
+    const body = document.getElementById('borrowingRequestsBody');
+    if (!head || !body) return;
+    const isMember = role === 'MEMBER';
+    document.getElementById('borrowingRequestsTitle').textContent = isMember ? 'My Borrowing Requests' : 'Pending Borrowing Requests';
+    document.getElementById('borrowingRequestsSubtitle').textContent = isMember
+        ? 'Track requests submitted for librarian review.'
+        : (role === 'LIBRARIAN' ? 'Approve or reject requests. Approval creates the borrowing record.' : 'Pending requests are available for review by a librarian.');
+    document.getElementById('pendingRequestCount').classList.toggle('d-none', isMember);
+    head.innerHTML = isMember
+        ? '<tr><th>Book</th><th>Requested Due Date</th><th>Requested At</th><th>Status</th><th>Borrowing</th></tr>'
+        : '<tr><th>Member</th><th>Book</th><th>Requested Due Date</th><th>Requested At</th><th>Status</th><th class="text-end">Actions</th></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Loading requests...</td></tr>';
+    try {
+        const response = await fetch(isMember ? `${BORROWINGS_API}/requests/me` : `${BORROWINGS_API}/requests`);
+        if (!response.ok) throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not load borrowing requests.'));
+        const requests = await response.json();
+        if (!isMember) document.getElementById('pendingRequestCount').textContent = `${requests.length} pending`;
+        if (!requests.length) {
+            body.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">${isMember ? 'You have not submitted any borrowing requests.' : 'There are no pending borrowing requests.'}</td></tr>`;
+            return;
+        }
+        body.innerHTML = requests.map((request) => isMember
+            ? `<tr><td class="fw-semibold">${escapeHtml(request.bookTitle)}</td><td>${formatDate(request.requestedDueDate)}</td><td>${formatDateTime(request.requestedAt)}</td><td>${renderRequestStatus(request.status)}</td><td>${escapeHtml(request.approvedBorrowingCode || '—')}</td></tr>`
+            : `<tr><td><div class="fw-semibold">${escapeHtml(request.memberName)}</div><div class="small text-muted">${escapeHtml(request.memberCode)}</div></td><td>${escapeHtml(request.bookTitle)}</td><td>${formatDate(request.requestedDueDate)}</td><td>${formatDateTime(request.requestedAt)}</td><td>${renderRequestStatus(request.status)}</td><td class="text-end text-nowrap">${role === 'LIBRARIAN' ? `<button class="btn btn-sm btn-success" onclick="reviewBorrowingRequest(${request.id}, 'approve')">Approve</button> <button class="btn btn-sm btn-outline-danger" onclick="reviewBorrowingRequest(${request.id}, 'reject')">Reject</button>` : '<span class="small text-muted">Librarian review required</span>'}</td></tr>`
+        ).join('');
+    } catch (error) {
+        body.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${escapeHtml(window.LibListUi.getUserErrorMessage(error, 'Could not load borrowing requests.'))}</td></tr>`;
+    }
+}
+
+function renderRequestStatus(status) {
+    const styles = { PENDING: 'warning', APPROVED: 'success', REJECTED: 'danger' };
+    return `<span class="badge text-bg-${styles[status] || 'secondary'}">${escapeHtml(status)}</span>`;
+}
+
+async function reviewBorrowingRequest(id, action) {
+    const approve = action === 'approve';
+    const confirmed = await window.LibConfirm.confirm({
+        title: approve ? 'Approve borrowing request' : 'Reject borrowing request',
+        message: approve ? 'This will create a borrowing record and reserve one available copy.' : 'The member request will be marked as rejected.',
+        confirmLabel: approve ? 'Approve request' : 'Reject request',
+        confirmClass: approve ? 'btn-success' : 'btn-danger'
+    });
+    if (!confirmed) return;
+    try {
+        const response = await fetch(`${BORROWINGS_API}/requests/${id}/${action}`, { method: 'POST' });
+        if (!response.ok) throw new Error(await window.LibListUi.getApiErrorMessage(response, `Could not ${action} request.`));
+        showPageAlert(approve ? 'Request approved and borrowing created.' : 'Request rejected.', 'success');
+        await Promise.all([loadBorrowings(), loadBorrowingRequests()]);
+    } catch (error) {
+        showPageAlert(window.LibListUi.getUserErrorMessage(error, `Could not ${action} request.`), 'danger');
+    }
+}
+
+function formatDateTime(value) {
+    if (!value) return '—';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
 async function applyFilters() {

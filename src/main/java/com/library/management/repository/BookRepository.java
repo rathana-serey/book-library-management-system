@@ -2,7 +2,9 @@
 package com.library.management.repository;
 
 import com.library.management.entity.Book;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -13,6 +15,10 @@ import java.time.LocalDateTime;
 
 @Repository
 public interface BookRepository extends JpaRepository<Book, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Book b WHERE b.id = :id")
+    Optional<Book> findByIdForUpdate(@Param("id") Long id);
 
     // Check whether ISBN already exists
     boolean existsByIsbn(String isbn);
