@@ -9,6 +9,7 @@ import com.library.management.enums.BorrowingStatus;
 import com.library.management.repository.BookRepository;
 import com.library.management.repository.BorrowingRepository;
 import com.library.management.repository.BorrowingRequestRepository;
+import com.library.management.repository.BookHoldRepository;
 import com.library.management.repository.MemberRepository;
 
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,9 @@ class BorrowingServiceImplTest {
 
     @Mock
     private BorrowingRequestRepository borrowingRequestRepository;
+
+    @Mock
+    private BookHoldRepository bookHoldRepository;
 
     @InjectMocks
     private BorrowingServiceImpl borrowingService;

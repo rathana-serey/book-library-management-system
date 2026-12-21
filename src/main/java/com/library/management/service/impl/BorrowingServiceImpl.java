@@ -28,6 +28,10 @@ import com.library.management.repository.BorrowingRequestRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.library.management.enums.BookHoldStatus;
+import com.library.management.repository.BookHoldRepository;
+
+
 
 
 import java.util.List;
@@ -40,23 +44,25 @@ public class BorrowingServiceImpl implements BorrowingService {
     private final MemberRepository memberRepository;
     private final BookRepository bookRepository;
     private final BorrowingRequestRepository borrowingRequestRepository;
+    private final BookHoldRepository bookHoldRepository;
 
     public BorrowingServiceImpl(
             BorrowingRepository borrowingRepository,
             MemberRepository memberRepository,
             BookRepository bookRepository,
-            BorrowingRequestRepository borrowingRequestRepository) {
+            BorrowingRequestRepository borrowingRequestRepository,
+            BookHoldRepository bookHoldRepository) {
 
         this.borrowingRepository = borrowingRepository;
         this.memberRepository = memberRepository;
         this.bookRepository = bookRepository;
         this.borrowingRequestRepository = borrowingRequestRepository;
+        this.bookHoldRepository = bookHoldRepository;
     }
 
 
     @Override
     public BorrowingResponse createBorrowing(BorrowingRequest request) {
-
         // 1. Validate due date
         if (request.getDueDate() == null ||
                 !request.getDueDate().isAfter(LocalDate.now())) {
@@ -83,6 +89,8 @@ public class BorrowingServiceImpl implements BorrowingService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Book not found.")
                 );
+
+        ensureNoWaitingHold(book.getId());
 
         // 5. Check available copies
         if (book.getAvailableCopies() <= 0) {
@@ -116,6 +124,7 @@ public class BorrowingServiceImpl implements BorrowingService {
 
         // 10. Return response
         return mapToResponse(savedBorrowing);
+
     }
 
     @Override
@@ -128,6 +137,7 @@ public class BorrowingServiceImpl implements BorrowingService {
         }
         Book book = bookRepository.findByIdForUpdate(request.getBookId())
                 .orElseThrow(() -> new IllegalArgumentException("Book not found."));
+        ensureNoWaitingHold(book.getId());
         if (book.getAvailableCopies() <= 0) {
             throw new IllegalStateException("This book is currently unavailable.");
         }
@@ -175,6 +185,7 @@ public class BorrowingServiceImpl implements BorrowingService {
         }
         Book book = bookRepository.findByIdForUpdate(request.getBook().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Book not found."));
+        ensureNoWaitingHold(book.getId());
         if (book.getAvailableCopies() <= 0) {
             throw new IllegalStateException("This book is no longer available. The request remains pending.");
         }
@@ -467,6 +478,17 @@ public class BorrowingServiceImpl implements BorrowingService {
 
         // 7. Return response
         return mapToResponse(updatedBorrowing);
+    }
+
+    private void ensureNoWaitingHold(Long bookId) {
+        if (bookHoldRepository.existsByBookIdAndStatus(
+                bookId,
+                BookHoldStatus.WAITING
+        )) {
+            throw new IllegalStateException(
+                    "Members are waiting for this book. A librarian must reserve the copy for the first hold."
+            );
+        }
     }
 
 
