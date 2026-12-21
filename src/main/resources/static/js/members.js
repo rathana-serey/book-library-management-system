@@ -3,6 +3,7 @@ const PAGE_SIZE = 6;
 
 let allMembers = [];
 let currentPage = 1;
+let currentSort = 'default';
 let deleteTargetId = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -14,6 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 function bindEvents() {
     const searchInput = document.getElementById('searchInput');
     const statusFilter = document.getElementById('statusFilter');
+    const sortSelect = document.getElementById('sortSelect');
     const clearBtn = document.getElementById('clearFilterBtn');
 
     document.getElementById('filterForm').addEventListener('submit', (event) => {
@@ -28,11 +30,20 @@ function bindEvents() {
         applyFilters();
     });
 
+    sortSelect.addEventListener('change', () => {
+        currentSort = sortSelect.value;
+        currentPage = 1;
+        updateClearButton();
+        sortMembers();
+    });
+
     searchInput.addEventListener('input', updateClearButton);
 
     clearBtn.addEventListener('click', () => {
         searchInput.value = '';
         statusFilter.value = '';
+        sortSelect.value = 'default';
+        currentSort = 'default';
         updateClearButton();
         currentPage = 1;
         loadMembers();
@@ -42,7 +53,8 @@ function bindEvents() {
 function updateClearButton() {
     const hasSearch = document.getElementById('searchInput').value.trim().length > 0;
     const hasStatus = document.getElementById('statusFilter').value !== '';
-    document.getElementById('clearFilterBtn').classList.toggle('d-none', !hasSearch && !hasStatus);
+    const hasSort = document.getElementById('sortSelect').value !== 'default';
+    document.getElementById('clearFilterBtn').classList.toggle('d-none', !hasSearch && !hasStatus && !hasSort);
 }
 
 function showFlashMessage() {
@@ -61,6 +73,9 @@ async function applyFilters() {
 }
 
 async function loadMembers(keyword = '', status = '') {
+    window.LibListUi.loading('memberTableBody', 8, 'Loading members...');
+    renderPagination(0);
+    window.LibListUi.clearPageError();
     const url = keyword
         ? `${MEMBERS_API}/search?keyword=${encodeURIComponent(keyword)}`
         : MEMBERS_API;
@@ -68,7 +83,7 @@ async function loadMembers(keyword = '', status = '') {
     try {
         const response = await fetch(url);
         if (!response.ok) {
-            throw new Error('Failed to load members.');
+            throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not load members.'));
         }
 
         let members = await response.json();
@@ -76,11 +91,29 @@ async function loadMembers(keyword = '', status = '') {
             members = members.filter((m) => m.status === status);
         }
 
-        allMembers = members;
+        allMembers = sortMembersArray(members);
         renderTable();
     } catch (error) {
-        showPageAlert(error.message || 'Could not load members from the server.', 'danger');
+        allMembers = [];
+        const message = window.LibListUi.getUserErrorMessage(error, 'Could not load members.');
+        window.LibListUi.error('memberTableBody', 8, message);
+        renderPagination(0);
+        showPageAlert(message, 'danger');
     }
+}
+
+function sortMembersArray(members) {
+    return window.LibListUi.sort(members, currentSort, {
+        nameAsc: { value: (member) => member.fullName || '' },
+        nameDesc: { value: (member) => member.fullName || '', direction: 'desc' },
+        newest: { value: (member) => member.membershipDate || '', direction: 'desc' },
+        oldest: { value: (member) => member.membershipDate || '' }
+    });
+}
+
+function sortMembers() {
+    allMembers = sortMembersArray(allMembers);
+    renderTable();
 }
 
 function renderTable() {
@@ -88,13 +121,12 @@ function renderTable() {
     const total = allMembers.length;
 
     if (total === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="text-center py-5 text-muted">
-                    <i class="bi bi-people fs-3 d-block mb-2"></i>
-                    No members found. Click <strong>Add Member</strong> to create one.
-                </td>
-            </tr>`;
+        const hasFilters = document.getElementById('searchInput').value.trim()
+            || document.getElementById('statusFilter').value;
+        const emptyMessage = hasFilters
+            ? 'No members match your search. Try changing or clearing your filters.'
+            : 'No members are registered yet. Click Add Member to create one.';
+        window.LibListUi.empty('memberTableBody', 8, emptyMessage);
         renderPagination(0);
         return;
     }
@@ -205,7 +237,7 @@ function goToPage(page) {
 async function openDeleteModal(id, fullName) {
     const confirmed = await window.LibConfirm.confirm({
         title: 'Delete Member',
-        message: `Are you sure you want to delete "${fullName}"?`,
+        message: `Delete "${fullName}"? This also deletes the linked user account.`,
         confirmLabel: 'Delete',
         confirmClass: 'btn-danger'
     });
@@ -226,14 +258,13 @@ async function handleConfirmDelete() {
         });
 
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || 'Failed to delete member.');
+            throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not delete this member.'));
         }
 
         showPageAlert('Member deleted successfully.', 'success');
         await applyFilters();
     } catch (error) {
-        showPageAlert(error.message, 'danger');
+        showPageAlert(window.LibListUi.getUserErrorMessage(error, 'Could not delete this member.'), 'danger');
     } finally {
         deleteTargetId = null;
     }

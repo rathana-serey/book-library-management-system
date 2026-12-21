@@ -4,6 +4,7 @@ const PAGE_SIZE = 6;
 
 let allFines = [];
 let currentPage = 1;
+let currentSort = 'default';
 let payTargetId = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -17,6 +18,7 @@ function bindEvents() {
     const searchInput = document.getElementById('searchInput');
     const memberFilter = document.getElementById('memberFilter');
     const statusFilter = document.getElementById('statusFilter');
+    const sortSelect = document.getElementById('sortSelect');
     const clearBtn = document.getElementById('clearFilterBtn');
 
     document.getElementById('filterForm').addEventListener('submit', (event) => {
@@ -37,12 +39,21 @@ function bindEvents() {
         applyFilters();
     });
 
+    sortSelect.addEventListener('change', () => {
+        currentSort = sortSelect.value;
+        currentPage = 1;
+        updateClearButton();
+        sortFines();
+    });
+
     searchInput.addEventListener('input', updateClearButton);
 
     clearBtn.addEventListener('click', () => {
         searchInput.value = '';
         memberFilter.value = '';
         statusFilter.value = '';
+        sortSelect.value = 'default';
+        currentSort = 'default';
         updateClearButton();
         currentPage = 1;
         loadFines();
@@ -53,7 +64,8 @@ function updateClearButton() {
     const hasSearch = document.getElementById('searchInput').value.trim().length > 0;
     const hasMember = document.getElementById('memberFilter').value !== '';
     const hasStatus = document.getElementById('statusFilter').value !== '';
-    document.getElementById('clearFilterBtn').classList.toggle('d-none', !hasSearch && !hasMember && !hasStatus);
+    const hasSort = document.getElementById('sortSelect').value !== 'default';
+    document.getElementById('clearFilterBtn').classList.toggle('d-none', !hasSearch && !hasMember && !hasStatus && !hasSort);
 }
 
 async function loadMembersDropdown() {
@@ -81,6 +93,9 @@ async function applyFilters() {
 }
 
 async function loadFines(keyword = '', memberId = '', status = '') {
+    window.LibListUi.loading('fineTableBody', 8, 'Loading fines...');
+    renderPagination(0);
+    window.LibListUi.clearPageError();
     const role = window.LibAuth?.getSession()?.role?.toUpperCase();
     let url = role === 'MEMBER' ? `${FINES_API}/me` : FINES_API;
     if (role !== 'MEMBER' && memberId) {
@@ -92,8 +107,7 @@ async function loadFines(keyword = '', memberId = '', status = '') {
     try {
         const response = await fetch(url);
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || 'Failed to load fines.');
+            throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not load fines.'));
         }
 
         let fines = await response.json();
@@ -109,15 +123,32 @@ async function loadFines(keyword = '', memberId = '', status = '') {
             );
         }
 
-        allFines = fines;
+        allFines = sortFinesArray(fines);
         updateSummaryStats(fines);
         renderTable();
     } catch (error) {
         allFines = [];
         updateSummaryStats([]);
-        renderTable();
-        showPageAlert(error.message || 'Could not load fines from the server.', 'danger');
+        const message = window.LibListUi.getUserErrorMessage(error, 'Could not load fines.');
+        window.LibListUi.error('fineTableBody', 8, message);
+        renderPagination(0);
+        showPageAlert(message, 'danger');
     }
+}
+
+function sortFinesArray(fines) {
+    return window.LibListUi.sort(fines, currentSort, {
+        newest: { value: (fine) => fine.createdAt || '', direction: 'desc' },
+        oldest: { value: (fine) => fine.createdAt || '' },
+        amountHigh: { value: (fine) => Number(fine.amount || 0), direction: 'desc' },
+        amountLow: { value: (fine) => Number(fine.amount || 0) },
+        unpaidFirst: { value: (fine) => fine.status === 'UNPAID' ? 0 : 1 }
+    });
+}
+
+function sortFines() {
+    allFines = sortFinesArray(allFines);
+    renderTable();
 }
 
 function updateSummaryStats(fines) {
@@ -149,13 +180,13 @@ function renderTable() {
     const total = allFines.length;
 
     if (total === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="text-center py-5 text-muted">
-                    <i class="bi bi-cash-coin fs-3 d-block mb-2"></i>
-                    No fine records found.
-                </td>
-            </tr>`;
+        const hasFilters = document.getElementById('searchInput').value.trim()
+            || document.getElementById('memberFilter').value
+            || document.getElementById('statusFilter').value;
+        const emptyMessage = hasFilters
+            ? 'No fines match your search. Try changing or clearing your filters.'
+            : 'No fines have been recorded yet.';
+        window.LibListUi.empty('fineTableBody', 8, emptyMessage);
         renderPagination(0);
         return;
     }
@@ -287,14 +318,13 @@ async function handleConfirmPay() {
         });
 
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || 'Could not process fine payment.');
+            throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not process fine payment.'));
         }
 
         showPageAlert('Fine marked as paid successfully.', 'success');
         await applyFilters();
     } catch (error) {
-        showPageAlert(error.message || 'Could not process fine payment.', 'danger');
+        showPageAlert(window.LibListUi.getUserErrorMessage(error, 'Could not process fine payment.'), 'danger');
     } finally {
         payTargetId = null;
     }

@@ -3,6 +3,7 @@ const PAGE_SIZE = 6;
 
 let allBorrowings = [];
 let currentPage = 1;
+let currentSort = 'default';
 let dueDateModalInstance = null;
 let returnTargetId = null;
 
@@ -18,6 +19,7 @@ function bindEvents() {
 
     const searchInput = document.getElementById('searchInput');
     const statusFilter = document.getElementById('statusFilter');
+    const sortSelect = document.getElementById('sortSelect');
     const clearBtn = document.getElementById('clearFilterBtn');
 
     document.getElementById('filterForm').addEventListener('submit', (event) => {
@@ -32,11 +34,20 @@ function bindEvents() {
         applyFilters();
     });
 
+    sortSelect.addEventListener('change', () => {
+        currentSort = sortSelect.value;
+        currentPage = 1;
+        updateClearButton();
+        sortBorrowings();
+    });
+
     searchInput.addEventListener('input', updateClearButton);
 
     clearBtn.addEventListener('click', () => {
         searchInput.value = '';
         statusFilter.value = '';
+        sortSelect.value = 'default';
+        currentSort = 'default';
         updateClearButton();
         currentPage = 1;
         loadBorrowings();
@@ -46,7 +57,8 @@ function bindEvents() {
 function updateClearButton() {
     const hasSearch = document.getElementById('searchInput').value.trim().length > 0;
     const hasStatus = document.getElementById('statusFilter').value !== '';
-    document.getElementById('clearFilterBtn').classList.toggle('d-none', !hasSearch && !hasStatus);
+    const hasSort = document.getElementById('sortSelect').value !== 'default';
+    document.getElementById('clearFilterBtn').classList.toggle('d-none', !hasSearch && !hasStatus && !hasSort);
 }
 
 function showFlashMessage() {
@@ -65,6 +77,9 @@ async function applyFilters() {
 }
 
 async function loadBorrowings(keyword = '', status = '') {
+    window.LibListUi.loading('borrowingTableBody', 9, 'Loading borrowings...');
+    renderPagination(0);
+    window.LibListUi.clearPageError();
     const role = window.LibAuth?.getSession()?.role?.toUpperCase();
     let url = role === 'MEMBER' ? `${BORROWINGS_API}/me` : BORROWINGS_API;
     if (role !== 'MEMBER' && status) {
@@ -76,7 +91,7 @@ async function loadBorrowings(keyword = '', status = '') {
     try {
         const response = await fetch(url);
         if (!response.ok) {
-            throw new Error('Failed to load borrowings.');
+            throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not load borrowings.'));
         }
 
         let borrowings = await response.json();
@@ -104,11 +119,29 @@ async function loadBorrowings(keyword = '', status = '') {
             );
         }
 
-        allBorrowings = borrowings;
+        allBorrowings = sortBorrowingsArray(borrowings);
         renderTable();
     } catch (error) {
-        showPageAlert(error.message || 'Could not load borrowings from the server.', 'danger');
+        allBorrowings = [];
+        const message = window.LibListUi.getUserErrorMessage(error, 'Could not load borrowings.');
+        window.LibListUi.error('borrowingTableBody', 9, message);
+        renderPagination(0);
+        showPageAlert(message, 'danger');
     }
+}
+
+function sortBorrowingsArray(borrowings) {
+    return window.LibListUi.sort(borrowings, currentSort, {
+        dueSoon: { value: (item) => item.dueDate || '' },
+        dueLate: { value: (item) => item.dueDate || '', direction: 'desc' },
+        recent: { value: (item) => item.borrowingDate || '', direction: 'desc' },
+        oldest: { value: (item) => item.borrowingDate || '' }
+    });
+}
+
+function sortBorrowings() {
+    allBorrowings = sortBorrowingsArray(allBorrowings);
+    renderTable();
 }
 
 function renderTable() {
@@ -116,13 +149,15 @@ function renderTable() {
     const total = allBorrowings.length;
 
     if (total === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="9" class="text-center py-5 text-muted">
-                    <i class="bi bi-arrow-left-right fs-3 d-block mb-2"></i>
-                    No borrowing records found. Click <strong>New Borrowing</strong> to create one.
-                </td>
-            </tr>`;
+        const hasFilters = document.getElementById('searchInput').value.trim()
+            || document.getElementById('statusFilter').value;
+        const role = window.LibAuth?.getSession()?.role?.toUpperCase();
+        const emptyMessage = hasFilters
+            ? 'No borrowings match your search. Try changing or clearing your filters.'
+            : (role === 'MEMBER'
+                ? 'You do not have any borrowing records yet.'
+                : 'No borrowing records are available yet. Click New Borrowing to create one.');
+        window.LibListUi.empty('borrowingTableBody', 9, emptyMessage);
         renderPagination(0);
         return;
     }
@@ -136,7 +171,7 @@ function renderTable() {
     const pageItems = allBorrowings.slice(startIndex, startIndex + PAGE_SIZE);
 
     tbody.innerHTML = pageItems.map((item, index) => {
-        const isBorrowed = item.status === 'BORROWED';
+        const canUpdateDueDate = item.status === 'BORROWED' || item.status === 'OVERDUE';
         const canReturn = item.status === 'BORROWED' || item.status === 'OVERDUE';
         const role = window.LibAuth?.getSession()?.role?.toUpperCase();
         const canManage = role === 'ADMIN' || role === 'LIBRARIAN';
@@ -162,8 +197,8 @@ function renderTable() {
                         </a>
                         ${canManage ? `<button type="button"
                                 class="btn btn-outline-primary btn-sm lib-action-btn"
-                                title="${isBorrowed ? 'Update Due Date' : 'Only active borrowings can update due date'}"
-                                ${isBorrowed ? '' : 'disabled'}
+                                title="${canUpdateDueDate ? 'Update Due Date' : 'Returned borrowings cannot update due date'}"
+                                ${canUpdateDueDate ? '' : 'disabled'}
                                 onclick="openDueDateModal(${item.id})">
                             <i class="bi bi-calendar-event"></i>
                         </button>` : ''}
@@ -287,9 +322,8 @@ async function handleDueDateSubmit(event) {
         });
 
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
             const modalAlert = document.getElementById('modalErrorAlert');
-            modalAlert.textContent = errorData.message || 'Could not update due date.';
+            modalAlert.textContent = await window.LibListUi.getApiErrorMessage(response, 'Could not update due date.');
             modalAlert.classList.remove('d-none');
             return;
         }
@@ -331,14 +365,13 @@ async function handleConfirmReturn() {
         });
 
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || 'Could not return book.');
+            throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not return book.'));
         }
 
         showPageAlert('Book returned successfully.', 'success');
         await applyFilters();
     } catch (error) {
-        showPageAlert(error.message || 'Could not return book.', 'danger');
+        showPageAlert(window.LibListUi.getUserErrorMessage(error, 'Could not return book.'), 'danger');
     } finally {
         returnTargetId = null;
     }

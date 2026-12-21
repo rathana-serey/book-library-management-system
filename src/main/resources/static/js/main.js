@@ -265,6 +265,97 @@
     window.LibConfirm = { confirm };
 })();
 
+/** Shared table states, API errors, and sorting for list pages. */
+(function initListUiHelper() {
+    function renderState(tbodyId, colSpan, kind, message) {
+        const tbody = document.getElementById(tbodyId);
+        if (!tbody) return;
+
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = colSpan;
+        cell.className = 'text-center py-5 text-muted';
+        cell.setAttribute('aria-live', kind === 'loading' ? 'polite' : 'off');
+
+        if (kind === 'loading') {
+            const spinner = document.createElement('span');
+            spinner.className = 'spinner-border spinner-border-sm me-2';
+            spinner.setAttribute('aria-hidden', 'true');
+            cell.appendChild(spinner);
+        } else if (kind === 'empty') {
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-inbox fs-3 d-block mb-2';
+            icon.setAttribute('aria-hidden', 'true');
+            cell.appendChild(icon);
+        } else if (kind === 'error') {
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-exclamation-triangle fs-3 d-block mb-2 text-danger';
+            icon.setAttribute('aria-hidden', 'true');
+            cell.appendChild(icon);
+        }
+
+        const text = document.createElement('span');
+        text.textContent = message;
+        cell.appendChild(text);
+        row.appendChild(cell);
+        tbody.replaceChildren(row);
+    }
+
+    async function getApiErrorMessage(response, fallback) {
+        const payload = await response.json().catch(() => null);
+        if (typeof payload === 'string' && payload.trim()) return payload;
+        if (payload?.message) return payload.message;
+        if (payload?.errors && typeof payload.errors === 'object') {
+            return Object.values(payload.errors).filter(Boolean).join(' ');
+        }
+        return fallback;
+    }
+
+    function getUserErrorMessage(error, fallback) {
+        if (error instanceof TypeError) {
+            return 'Network error. Check your connection and try again.';
+        }
+        return error?.message || fallback;
+    }
+
+    function sort(items, key, definitions) {
+        const definition = definitions[key];
+        if (!definition) return [...items];
+        const direction = definition.direction === 'desc' ? -1 : 1;
+        return [...items].sort((left, right) => {
+            const a = definition.value(left);
+            const b = definition.value(right);
+            if (a == null && b == null) return 0;
+            if (a == null) return 1;
+            if (b == null) return -1;
+            if (typeof a === 'number' && typeof b === 'number') {
+                return (a - b) * direction;
+            }
+            return String(a).localeCompare(String(b), undefined, {
+                numeric: true,
+                sensitivity: 'base'
+            }) * direction;
+        });
+    }
+
+    function clearPageError() {
+        const alert = document.getElementById('pageAlert');
+        if (alert?.classList.contains('alert-danger')) {
+            alert.classList.add('d-none');
+        }
+    }
+
+    window.LibListUi = {
+        loading: (tbodyId, colSpan, message) => renderState(tbodyId, colSpan, 'loading', message),
+        empty: (tbodyId, colSpan, message) => renderState(tbodyId, colSpan, 'empty', message),
+        error: (tbodyId, colSpan, message) => renderState(tbodyId, colSpan, 'error', message),
+        getApiErrorMessage,
+        getUserErrorMessage,
+        sort,
+        clearPageError
+};
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initAuthUi();

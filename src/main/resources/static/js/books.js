@@ -4,6 +4,7 @@ const PAGE_SIZE = 6;
 
 let allBooks = [];
 let currentPage = 1;
+let currentSort = 'default';
 let deleteTargetId = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -29,6 +30,7 @@ async function applyHomepageQuery() {
 function bindEvents() {
     const searchInput = document.getElementById('searchInput');
     const categoryFilter = document.getElementById('categoryFilter');
+    const sortSelect = document.getElementById('sortSelect');
     const clearBtn = document.getElementById('clearFilterBtn');
 
     document.getElementById('filterForm').addEventListener('submit', (event) => {
@@ -43,11 +45,20 @@ function bindEvents() {
         applyFilters();
     });
 
+    sortSelect.addEventListener('change', () => {
+        currentSort = sortSelect.value;
+        currentPage = 1;
+        updateClearButton();
+        sortBooks();
+    });
+
     searchInput.addEventListener('input', updateClearButton);
 
     clearBtn.addEventListener('click', () => {
         searchInput.value = '';
         categoryFilter.value = '';
+        sortSelect.value = 'default';
+        currentSort = 'default';
         updateClearButton();
         currentPage = 1;
         loadBooks();
@@ -57,7 +68,8 @@ function bindEvents() {
 function updateClearButton() {
     const hasSearch = document.getElementById('searchInput').value.trim().length > 0;
     const hasCategory = document.getElementById('categoryFilter').value !== '';
-    document.getElementById('clearFilterBtn').classList.toggle('d-none', !hasSearch && !hasCategory);
+    const hasSort = document.getElementById('sortSelect').value !== 'default';
+    document.getElementById('clearFilterBtn').classList.toggle('d-none', !hasSearch && !hasCategory && !hasSort);
 }
 
 function showFlashMessage() {
@@ -93,6 +105,9 @@ async function applyFilters() {
 }
 
 async function loadBooks(keyword = '', categoryId = '') {
+    window.LibListUi.loading('bookTableBody', 8, 'Loading books...');
+    renderPagination(0);
+    window.LibListUi.clearPageError();
     let url = BOOKS_API;
     if (categoryId) {
         url = `${BOOKS_API}/category/${categoryId}`;
@@ -103,7 +118,7 @@ async function loadBooks(keyword = '', categoryId = '') {
     try {
         const response = await fetch(url);
         if (!response.ok) {
-            throw new Error('Failed to load books.');
+            throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not load books.'));
         }
 
         let books = await response.json();
@@ -115,11 +130,30 @@ async function loadBooks(keyword = '', categoryId = '') {
             );
         }
 
-        allBooks = books;
+        allBooks = window.LibListUi.sort(books, currentSort, {
+            titleAsc: { value: (book) => book.title || '' },
+            titleDesc: { value: (book) => book.title || '', direction: 'desc' },
+            authorAsc: { value: (book) => book.author || '' },
+            availableDesc: { value: (book) => Number(book.availableCopies || 0), direction: 'desc' }
+        });
         renderTable();
     } catch (error) {
-        showPageAlert(error.message || 'Could not load books from the server.', 'danger');
+        allBooks = [];
+        const message = window.LibListUi.getUserErrorMessage(error, 'Could not load books.');
+        window.LibListUi.error('bookTableBody', 8, message);
+        renderPagination(0);
+        showPageAlert(message, 'danger');
     }
+}
+
+function sortBooks() {
+    allBooks = window.LibListUi.sort(allBooks, currentSort, {
+        titleAsc: { value: (book) => book.title || '' },
+        titleDesc: { value: (book) => book.title || '', direction: 'desc' },
+        authorAsc: { value: (book) => book.author || '' },
+        availableDesc: { value: (book) => Number(book.availableCopies || 0), direction: 'desc' }
+    });
+    renderTable();
 }
 
 function renderTable() {
@@ -127,13 +161,14 @@ function renderTable() {
     const total = allBooks.length;
 
     if (total === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="text-center py-5 text-muted">
-                    <i class="bi bi-book fs-3 d-block mb-2"></i>
-                    No books found. Click <strong>Add Book</strong> to create one.
-                </td>
-            </tr>`;
+        const hasFilters = document.getElementById('searchInput').value.trim()
+            || document.getElementById('categoryFilter').value;
+        const emptyMessage = hasFilters
+            ? 'No books match your search. Try changing or clearing your filters.'
+            : (window.LibAuth?.getSession()?.role?.toUpperCase() === 'MEMBER'
+                ? 'No books are available yet.'
+                : 'No books are available yet. Click Add Book to create one.');
+        window.LibListUi.empty('bookTableBody', 8, emptyMessage);
         renderPagination(0);
         return;
     }
@@ -264,7 +299,7 @@ function goToPage(page) {
 async function openDeleteModal(id, title) {
     const confirmed = await window.LibConfirm.confirm({
         title: 'Delete Book',
-        message: `Are you sure you want to delete "${title}"?`,
+        message: `Delete "${title}"? Books with borrowing records may be protected from deletion.`,
         confirmLabel: 'Delete',
         confirmClass: 'btn-danger'
     });
@@ -285,14 +320,13 @@ async function handleConfirmDelete() {
         });
 
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || 'Failed to delete book.');
+            throw new Error(await window.LibListUi.getApiErrorMessage(response, 'Could not delete this book.'));
         }
 
         showPageAlert('Book deleted successfully.', 'success');
         await applyFilters();
     } catch (error) {
-        showPageAlert(error.message, 'danger');
+        showPageAlert(window.LibListUi.getUserErrorMessage(error, 'Could not delete this book.'), 'danger');
     } finally {
         deleteTargetId = null;
     }
