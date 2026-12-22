@@ -131,7 +131,6 @@ function initRouteAccess() {
 
     if (role === 'LIBRARIAN' && (
         path.startsWith('/admin') ||
-        path.startsWith('/reports') ||
         path.startsWith('/users')
     )) {
         window.location.href = '/librarian/dashboard';
