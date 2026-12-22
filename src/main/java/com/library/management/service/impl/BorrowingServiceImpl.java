@@ -328,8 +328,6 @@ public class BorrowingServiceImpl implements BorrowingService {
         return BorrowingStatus.BORROWED;
     }
 
-
-
     @Override
     @Transactional(readOnly = true)
     public List<BorrowingResponse> getAllBorrowings() {

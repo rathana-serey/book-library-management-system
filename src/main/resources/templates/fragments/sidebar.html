@@ -104,14 +104,14 @@
         <a class="lib-side-link"
            th:classappend="${activePage == 'users'} ? ' active' : ''"
            th:href="@{/users}"
-           data-role="ADMIN,LIBRARIAN">
+           data-role="ADMIN">
             <i class="bi bi-person-gear"></i>
             <span>Users</span>
         </a>
         <a class="lib-side-link"
            th:classappend="${activePage == 'reports'} ? ' active' : ''"
            th:href="@{/reports}"
-           data-role="ADMIN">
+           data-role="ADMIN,LIBRARIAN">
             <i class="bi bi-file-earmark-bar-graph"></i>
             <span>Reports</span>
         </a>

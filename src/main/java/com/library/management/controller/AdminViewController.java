@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class AdminViewController {
 
     @GetMapping("/users")
+    @PreAuthorize("hasRole('ADMIN')")
     public String usersPage(Model model) {
         model.addAttribute("activePage", "users");
         return "users";
