@@ -4,6 +4,7 @@ package com.library.management.service.impl;
 import com.library.management.service.ReturnService;
 import com.library.management.service.BorrowingService;
 import com.library.management.service.StaffActivityService;
+import com.library.management.service.FinePolicy;
 
 import com.library.management.repository.BorrowingRepository;
 import com.library.management.repository.BookRepository;
@@ -29,8 +30,6 @@ import java.math.BigDecimal;
 @Service
 @Transactional
 public class ReturnServiceImpl implements ReturnService {
-
-    private static final BigDecimal FINE_RATE = new BigDecimal("0.50");
 
     private final BorrowingRepository borrowingRepository;
     private final BookRepository bookRepository;
@@ -107,7 +106,7 @@ public class ReturnServiceImpl implements ReturnService {
             fine.setBorrowing(borrowing);
             fine.setOverdueDays((int) overdueDays);
 
-            BigDecimal fineAmount = FINE_RATE.multiply(
+            BigDecimal fineAmount = FinePolicy.DAILY_RATE.multiply(
                     BigDecimal.valueOf(overdueDays)
             );
 

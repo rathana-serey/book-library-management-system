@@ -49,6 +49,7 @@ async function loadBorrowingDetail() {
         const statusInfo = getBorrowingStatusInfo(status);
         const daysRemaining = getDaysRemaining(currentBorrowing.dueDate);
         const dueNote = getDueNote(currentBorrowing, status, daysRemaining);
+        const fineInfo = getOverdueFineInfoHtml(currentBorrowing, status, daysRemaining);
         const coverHtml = book?.coverImageUrl
             ? `<img src="${escapeHtml(book.coverImageUrl)}" alt="${escapeHtml(book.title)}"
                     class="lib-borrowing-detail-cover"
@@ -119,6 +120,8 @@ async function loadBorrowingDetail() {
                 </div>
             </div>
 
+            ${fineInfo}
+
             <section class="lib-borrowing-return-card mt-4">
                 <div class="lib-borrowing-return-icon"><i class="bi bi-info-lg"></i></div>
                 <div class="lib-borrowing-return-copy">
@@ -139,6 +142,39 @@ async function loadBorrowingDetail() {
         alertEl.textContent = error.message || 'Could not load borrowing details.';
         alertEl.classList.remove('d-none');
     }
+}
+
+function getOverdueFineInfoHtml(borrowing, status, daysRemaining) {
+    if (status === 'RETURNED') return '';
+
+    const configuredRate = Number(borrowing.fineRatePerDay);
+    const fineRatePerDay = Number.isFinite(configuredRate) ? configuredRate : 0.50;
+    const overdueDays = daysRemaining !== null && daysRemaining < 0
+        ? Math.abs(daysRemaining)
+        : 0;
+    const estimatedFine = fineRatePerDay * overdueDays;
+    const currency = (amount) => `$${amount.toFixed(2)}`;
+
+    return `
+        <section class="lib-overdue-fine-card mt-4 ${overdueDays > 0 ? 'is-overdue' : ''}"
+                 aria-label="Overdue fine information">
+            <h3><i class="bi bi-exclamation-triangle me-2"></i>Overdue Fine Information</h3>
+            <div class="lib-overdue-fine-row">
+                <span>Fine per day</span>
+                <strong>${currency(fineRatePerDay)}</strong>
+            </div>
+            <div class="lib-overdue-fine-row">
+                <span>Overdue days</span>
+                <strong>${overdueDays} ${overdueDays === 1 ? 'day' : 'days'}</strong>
+            </div>
+            <div class="lib-overdue-fine-total">
+                <strong>Estimated Fine</strong>
+                <strong class="lib-overdue-fine-amount">${currency(estimatedFine)}</strong>
+            </div>
+            <p class="lib-overdue-fine-note mb-0">
+                This is an estimate. The final fine is recorded when the book is returned.
+            </p>
+        </section>`;
 }
 
 function openDueDateModal() {

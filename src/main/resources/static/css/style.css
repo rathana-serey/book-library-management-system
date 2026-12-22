@@ -1841,6 +1841,60 @@ body {
     color: var(--lib-text);
 }
 
+.lib-overdue-fine-card {
+    padding: 1rem 1.25rem;
+    border: 1px solid rgba(217, 72, 72, 0.24);
+    border-radius: 12px;
+    background: var(--lib-surface);
+    box-shadow: var(--lib-shadow);
+}
+
+.lib-overdue-fine-card h3 {
+    margin: 0 0 0.55rem;
+    color: var(--lib-text);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.lib-overdue-fine-card h3 i,
+.lib-overdue-fine-amount {
+    color: var(--lib-danger);
+}
+
+.lib-overdue-fine-row,
+.lib-overdue-fine-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0;
+}
+
+.lib-overdue-fine-row span,
+.lib-overdue-fine-note {
+    color: var(--lib-muted);
+}
+
+.lib-overdue-fine-row strong,
+.lib-overdue-fine-total > strong:first-child {
+    color: var(--lib-text);
+}
+
+.lib-overdue-fine-total {
+    margin-top: 0.35rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--lib-border);
+}
+
+.lib-overdue-fine-amount {
+    font-size: 1.35rem;
+}
+
+.lib-overdue-fine-note {
+    margin-top: 0.25rem;
+    font-size: 0.82rem;
+}
+
 .lib-borrowing-return-btn {
     color: #FFFFFF;
     background: var(--lib-secondary);

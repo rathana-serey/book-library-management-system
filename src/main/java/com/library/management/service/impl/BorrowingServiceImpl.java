@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import com.library.management.service.BorrowingService;
+import com.library.management.service.FinePolicy;
 import com.library.management.repository.BorrowingRepository;
 import com.library.management.repository.MemberRepository;
 import com.library.management.repository.BookRepository;
@@ -306,6 +307,7 @@ public class BorrowingServiceImpl implements BorrowingService {
         response.setReturnDate(borrowing.getReturnDate());
 
         response.setStatus(getDisplayStatus(borrowing));
+        response.setFineRatePerDay(FinePolicy.DAILY_RATE);
 
         // Timestamps
         response.setCreatedAt(borrowing.getCreatedAt());

@@ -3,6 +3,7 @@ package com.library.management.dto.response;
 
 import com.library.management.enums.BorrowingStatus;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -23,6 +24,7 @@ public class BorrowingResponse {
     private LocalDate returnDate;
 
     private BorrowingStatus status;
+    private BigDecimal fineRatePerDay;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -115,6 +117,14 @@ public class BorrowingResponse {
 
     public void setStatus(BorrowingStatus status) {
         this.status = status;
+    }
+
+    public BigDecimal getFineRatePerDay() {
+        return fineRatePerDay;
+    }
+
+    public void setFineRatePerDay(BigDecimal fineRatePerDay) {
+        this.fineRatePerDay = fineRatePerDay;
     }
 
     public LocalDateTime getCreatedAt() {
