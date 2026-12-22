@@ -55,6 +55,21 @@ function bindEvents() {
         currentPage = 1;
         loadUsers();
     });
+
+    document.getElementById('staffFilterBtn').addEventListener('click', () => {
+        applyStaffFilter('');
+    });
+    document.getElementById('inactiveStaffFilterBtn').addEventListener('click', () => {
+        applyStaffFilter('false');
+    });
+}
+
+function applyStaffFilter(enabled) {
+    document.getElementById('roleFilter').value = 'LIBRARIAN';
+    document.getElementById('statusFilter').value = enabled;
+    currentPage = 1;
+    updateClearButton();
+    loadUsers();
 }
 
 function updateClearButton() {
@@ -75,6 +90,8 @@ async function loadSummary() {
         document.getElementById('statTotalUsers').textContent = summary.totalUsers ?? 0;
         document.getElementById('statAdmins').textContent = summary.admins ?? 0;
         document.getElementById('statLibrarians').textContent = summary.librarians ?? 0;
+        document.getElementById('staffAccountSummary').textContent =
+            `Active: ${summary.activeLibrarians ?? 0} · Inactive: ${summary.inactiveLibrarians ?? 0}`;
         document.getElementById('statMembers').textContent = summary.members ?? 0;
     } catch (error) {
         showPageAlert(error.message || 'Could not load user summary.', 'danger');

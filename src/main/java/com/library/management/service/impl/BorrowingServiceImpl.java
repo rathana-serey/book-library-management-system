@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.library.management.enums.BookHoldStatus;
 import com.library.management.repository.BookHoldRepository;
+import com.library.management.service.StaffActivityService;
 
 
 
@@ -45,19 +46,22 @@ public class BorrowingServiceImpl implements BorrowingService {
     private final BookRepository bookRepository;
     private final BorrowingRequestRepository borrowingRequestRepository;
     private final BookHoldRepository bookHoldRepository;
+    private final StaffActivityService staffActivityService;
 
     public BorrowingServiceImpl(
             BorrowingRepository borrowingRepository,
             MemberRepository memberRepository,
             BookRepository bookRepository,
             BorrowingRequestRepository borrowingRequestRepository,
-            BookHoldRepository bookHoldRepository) {
+            BookHoldRepository bookHoldRepository,
+            StaffActivityService staffActivityService) {
 
         this.borrowingRepository = borrowingRepository;
         this.memberRepository = memberRepository;
         this.bookRepository = bookRepository;
         this.borrowingRequestRepository = borrowingRequestRepository;
         this.bookHoldRepository = bookHoldRepository;
+        this.staffActivityService = staffActivityService;
     }
 
 
@@ -121,6 +125,14 @@ public class BorrowingServiceImpl implements BorrowingService {
 
         // 9. Save borrowing record
         Borrowing savedBorrowing = borrowingRepository.save(borrowing);
+        staffActivityService.record(
+                "BORROWING_CREATED",
+                "BORROWING",
+                savedBorrowing.getId(),
+                "Created borrowing " + savedBorrowing.getBorrowingCode()
+                        + " for member " + member.getMemberCode()
+                        + " and book “" + book.getTitle() + "”."
+        );
 
         // 10. Return response
         return mapToResponse(savedBorrowing);
@@ -201,6 +213,14 @@ public class BorrowingServiceImpl implements BorrowingService {
         book.setAvailableCopies(book.getAvailableCopies() - 1);
         bookRepository.save(book);
         Borrowing saved = borrowingRepository.save(borrowing);
+        staffActivityService.record(
+                "BORROWING_CREATED",
+                "BORROWING",
+                saved.getId(),
+                "Created borrowing " + saved.getBorrowingCode()
+                        + " by approving request for member " + member.getMemberCode()
+                        + " and book “" + book.getTitle() + "”."
+        );
         request.setStatus(BorrowingRequestStatus.APPROVED);
         request.setApprovedBorrowing(saved);
         request.setReviewedAt(LocalDateTime.now());

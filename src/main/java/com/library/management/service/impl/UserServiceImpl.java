@@ -11,6 +11,7 @@ import com.library.management.enums.Role;
 import com.library.management.repository.MemberRepository;
 import com.library.management.repository.UserRepository;
 import com.library.management.service.UserService;
+import com.library.management.service.StaffActivityService;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -29,15 +32,18 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
+    private final StaffActivityService staffActivityService;
 
     public UserServiceImpl(
             UserRepository userRepository,
             MemberRepository memberRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            StaffActivityService staffActivityService) {
 
         this.userRepository = userRepository;
         this.memberRepository = memberRepository;
         this.passwordEncoder = passwordEncoder;
+        this.staffActivityService = staffActivityService;
     }
 
     @Override
@@ -140,6 +146,12 @@ public class UserServiceImpl implements UserService {
 
         User savedUser = userRepository.save(user);
         ensureMemberProfile(savedUser);
+        staffActivityService.record(
+                "USER_CREATED",
+                "USER",
+                savedUser.getId(),
+                "Created " + savedUser.getRole() + " account " + savedUser.getEmail() + "."
+        );
         return toResponse(savedUser);
     }
 
@@ -152,6 +164,7 @@ public class UserServiceImpl implements UserService {
         User user = findUserById(id);
         boolean isCurrentUser =
             user.getEmail().equalsIgnoreCase(currentEmail);
+        List<String> changedFields = new ArrayList<>();
 
         if (isCurrentUser && user.getRole() != request.getRole()) {
             throw new IllegalArgumentException(
@@ -160,11 +173,19 @@ public class UserServiceImpl implements UserService {
         }
 
         String email = request.getEmail().trim().toLowerCase();
+        String fullName = request.getFullName().trim();
+        if (!Objects.equals(user.getFullName(), fullName)) changedFields.add("name");
+        if (!Objects.equals(user.getEmail(), email)) changedFields.add("email");
+        if (user.getRole() != request.getRole()) changedFields.add("role");
+        if (user.isEnabled() != request.isEnabled()) changedFields.add("status");
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            changedFields.add("password");
+        }
         if (userRepository.existsByEmailAndIdNot(email, id)) {
             throw new IllegalArgumentException("Email already exists.");
         }
 
-        user.setFullName(request.getFullName().trim());
+        user.setFullName(fullName);
         user.setEmail(email);
         user.setRole(request.getRole());
         user.setEnabled(request.isEnabled());
@@ -184,6 +205,15 @@ public class UserServiceImpl implements UserService {
         user.setUpdatedAt(LocalDateTime.now());
         User savedUser = userRepository.save(user);
         ensureMemberProfile(savedUser);
+        if (!changedFields.isEmpty()) {
+            staffActivityService.record(
+                    "USER_UPDATED",
+                    "USER",
+                    savedUser.getId(),
+                    "Updated account " + savedUser.getEmail()
+                            + "; changed fields: " + String.join(", ", changedFields) + "."
+            );
+        }
         return toResponse(savedUser);
     }
 
@@ -200,9 +230,20 @@ public class UserServiceImpl implements UserService {
             );
         }
 
+        if (user.isEnabled() == enabled) {
+            return toResponse(user);
+        }
+
         user.setEnabled(enabled);
         user.setUpdatedAt(LocalDateTime.now());
-        return toResponse(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+        staffActivityService.record(
+                enabled ? "USER_ENABLED" : "USER_DISABLED",
+                "USER",
+                savedUser.getId(),
+                (enabled ? "Enabled" : "Disabled") + " account " + savedUser.getEmail() + "."
+        );
+        return toResponse(savedUser);
     }
 
     @Override
@@ -213,6 +254,8 @@ public class UserServiceImpl implements UserService {
         summary.setAdmins(userRepository.countByRole(Role.ADMIN));
         summary.setLibrarians(userRepository.countByRole(Role.LIBRARIAN));
         summary.setMembers(userRepository.countByRole(Role.MEMBER));
+        summary.setActiveLibrarians(userRepository.countByRoleAndEnabled(Role.LIBRARIAN, true));
+        summary.setInactiveLibrarians(userRepository.countByRoleAndEnabled(Role.LIBRARIAN, false));
         return summary;
     }
 

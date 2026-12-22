@@ -57,6 +57,8 @@ public class SecurityConfig {
                     "/fines/**",
                     "/users/**",
                     "/reports/**",
+                    "/staff-activity",
+                    "/notifications",
                     "/css/**",
                     "/js/**",
                     "/images/**",

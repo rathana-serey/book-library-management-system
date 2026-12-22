@@ -42,9 +42,14 @@
                         <p class="text-muted small mb-0">Manage system users and assign roles</p>
                     </div>
                 </div>
-                <button type="button" id="openAddUserBtn" class="btn lib-btn-primary rounded-3 px-3 py-2">
-                    <i class="bi bi-plus-lg me-1"></i> Add User
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/staff-activity}" class="btn btn-outline-primary rounded-3 px-3 py-2">
+                        <i class="bi bi-clock-history me-1"></i> Staff Activity
+                    </a>
+                    <button type="button" id="openAddUserBtn" class="btn lib-btn-primary rounded-3 px-3 py-2">
+                        <i class="bi bi-plus-lg me-1"></i> Add User
+                    </button>
+                </div>
             </div>
 
             <div id="pageAlert" class="alert d-none align-items-center justify-content-between mb-3" role="alert">
@@ -67,7 +72,11 @@
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="lib-panel p-3 h-100 d-flex align-items-center justify-content-between">
-                        <div><div class="lib-detail-label mb-1">Librarians</div><div class="h4 fw-bold mb-0" id="statLibrarians">0</div></div>
+                        <div>
+                            <div class="lib-detail-label mb-1">Librarians</div>
+                            <div class="h4 fw-bold mb-0" id="statLibrarians">0</div>
+                            <div class="small text-muted" id="staffAccountSummary">Active: 0 · Inactive: 0</div>
+                        </div>
                         <span class="lib-page-icon"><i class="bi bi-person-badge"></i></span>
                     </div>
                 </div>
@@ -77,6 +86,15 @@
                         <span class="lib-page-icon"><i class="bi bi-person"></i></span>
                     </div>
                 </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                <button type="button" id="staffFilterBtn" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-person-badge me-1"></i>Show Librarians
+                </button>
+                <button type="button" id="inactiveStaffFilterBtn" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-person-slash me-1"></i>Inactive Librarians
+                </button>
             </div>
 
             <div class="lib-panel mb-3 p-3">

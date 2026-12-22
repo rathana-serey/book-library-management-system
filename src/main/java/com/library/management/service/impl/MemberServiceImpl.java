@@ -12,6 +12,7 @@ import com.library.management.repository.MemberRepository;
 import com.library.management.repository.UserRepository;
 import com.library.management.service.MemberService;
 import com.library.management.service.UserService;
+import com.library.management.service.StaffActivityService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Objects;
 
 
 
@@ -30,15 +33,18 @@ public class MemberServiceImpl implements MemberService {
     private final MemberRepository memberRepository;
     private final UserRepository userRepository;
     private final UserService userService;
+    private final StaffActivityService staffActivityService;
 
     public MemberServiceImpl(
             MemberRepository memberRepository,
             UserRepository userRepository,
-            UserService userService) {
+            UserService userService,
+            StaffActivityService staffActivityService) {
 
         this.memberRepository = memberRepository;
         this.userRepository = userRepository;
         this.userService = userService;
+        this.staffActivityService = staffActivityService;
     }
 
 
@@ -100,6 +106,14 @@ public class MemberServiceImpl implements MemberService {
 
         Member savedMember = memberRepository.save(member);
 
+        staffActivityService.record(
+                "MEMBER_CREATED",
+                "MEMBER",
+                savedMember.getId(),
+                "Created member " + savedMember.getMemberCode()
+                        + " for " + savedMember.getUser().getEmail() + "."
+        );
+
         return mapToResponse(savedMember);
     }
 
@@ -144,6 +158,12 @@ public class MemberServiceImpl implements MemberService {
         String email = request.getEmail()
             .trim()
             .toLowerCase();
+        String fullName = request.getFullName().trim();
+        List<String> changedFields = new ArrayList<>();
+        if (!Objects.equals(user.getFullName(), fullName)) changedFields.add("name");
+        if (!Objects.equals(user.getEmail(), email)) changedFields.add("email");
+        if (!Objects.equals(member.getPhone(), request.getPhone())) changedFields.add("phone");
+        if (!Objects.equals(member.getAddress(), request.getAddress())) changedFields.add("address");
 
         if (userRepository.existsByEmailAndIdNot(
                 email, user.getId())) {
@@ -153,7 +173,7 @@ public class MemberServiceImpl implements MemberService {
             );
         }
 
-        user.setFullName(request.getFullName().trim());
+        user.setFullName(fullName);
         user.setEmail(email);
         user.setUpdatedAt(LocalDateTime.now());
 
@@ -164,6 +184,16 @@ public class MemberServiceImpl implements MemberService {
         userRepository.save(user);
 
         Member updatedMember = memberRepository.save(member);
+
+        if (!changedFields.isEmpty()) {
+            staffActivityService.record(
+                    "MEMBER_UPDATED",
+                    "MEMBER",
+                    updatedMember.getId(),
+                    "Updated member " + updatedMember.getMemberCode()
+                            + "; changed fields: " + String.join(", ", changedFields) + "."
+            );
+        }
 
         return mapToResponse(updatedMember);
     }
@@ -180,6 +210,12 @@ public class MemberServiceImpl implements MemberService {
 
         memberRepository.delete(member);
         userRepository.delete(user);
+        staffActivityService.record(
+                "MEMBER_DELETED",
+                "MEMBER",
+                member.getId(),
+                "Deleted member " + member.getMemberCode() + "."
+        );
     }
 
 

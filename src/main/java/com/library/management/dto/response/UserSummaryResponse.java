@@ -6,6 +6,8 @@ public class UserSummaryResponse {
     private long admins;
     private long librarians;
     private long members;
+    private long activeLibrarians;
+    private long inactiveLibrarians;
 
     public long getTotalUsers() {
         return totalUsers;
@@ -37,5 +39,14 @@ public class UserSummaryResponse {
 
     public void setMembers(long members) {
         this.members = members;
+    }
+
+    public long getActiveLibrarians() { return activeLibrarians; }
+    public void setActiveLibrarians(long activeLibrarians) {
+        this.activeLibrarians = activeLibrarians;
+    }
+    public long getInactiveLibrarians() { return inactiveLibrarians; }
+    public void setInactiveLibrarians(long inactiveLibrarians) {
+        this.inactiveLibrarians = inactiveLibrarians;
     }
 }

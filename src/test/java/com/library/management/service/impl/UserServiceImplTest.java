@@ -5,6 +5,7 @@ import com.library.management.entity.User;
 import com.library.management.enums.Role;
 import com.library.management.repository.MemberRepository;
 import com.library.management.repository.UserRepository;
+import com.library.management.service.StaffActivityService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,9 @@ class UserServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private StaffActivityService staffActivityService;
 
     @InjectMocks
     private UserServiceImpl userService;

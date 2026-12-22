@@ -19,6 +19,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByRole(Role role);
 
+    long countByRoleAndEnabled(Role role, boolean enabled);
+
     @Query("""
         SELECT u FROM User u
         WHERE (:keyword IS NULL OR

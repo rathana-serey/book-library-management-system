@@ -7,6 +7,7 @@ import com.library.management.enums.FineStatus;
 import com.library.management.exception.ResourceNotFoundException;
 import com.library.management.repository.FineRepository;
 import com.library.management.service.FineService;
+import com.library.management.service.StaffActivityService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +20,14 @@ import java.util.List;
 public class FineServiceImpl implements FineService {
 
     private final FineRepository fineRepository;
+    private final StaffActivityService staffActivityService;
 
-    public FineServiceImpl(FineRepository fineRepository) {
+    public FineServiceImpl(
+            FineRepository fineRepository,
+            StaffActivityService staffActivityService
+    ) {
         this.fineRepository = fineRepository;
+        this.staffActivityService = staffActivityService;
     }
 
     @Override
@@ -79,6 +85,13 @@ public class FineServiceImpl implements FineService {
         fine.setPaidAt(LocalDateTime.now());
 
         Fine savedFine = fineRepository.save(fine);
+        staffActivityService.record(
+                "FINE_PAID",
+                "FINE",
+                savedFine.getId(),
+                "Marked fine for borrowing " + savedFine.getBorrowing().getBorrowingCode()
+                        + " as paid; amount " + savedFine.getAmount() + "."
+        );
 
         return convertToResponse(savedFine);
     }

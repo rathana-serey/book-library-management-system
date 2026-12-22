@@ -9,6 +9,8 @@ import com.library.management.entity.User;
 import com.library.management.repository.UserRepository;
 import com.library.management.security.JwtService;
 import com.library.management.service.MemberService;
+import com.library.management.service.StaffActivityService;
+import com.library.management.enums.Role;
 
 import jakarta.validation.Valid;
 
@@ -27,17 +29,20 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
     private final JwtService jwtService;
+    private final StaffActivityService staffActivityService;
 
     public AuthController(
             MemberService memberService,
             AuthenticationManager authenticationManager,
             UserRepository userRepository,
-            JwtService jwtService) {
+            JwtService jwtService,
+            StaffActivityService staffActivityService) {
 
         this.memberService = memberService;
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.jwtService = jwtService;
+        this.staffActivityService = staffActivityService;
     }
 
     @PostMapping("/register")
@@ -62,6 +67,17 @@ public class AuthController {
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.LIBRARIAN) {
+            staffActivityService.recordAs(
+                    user.getEmail(),
+                    user.getRole().name(),
+                    "STAFF_LOGIN",
+                    "USER",
+                    user.getId(),
+                    user.getRole() + " " + user.getEmail() + " signed in."
+            );
+        }
 
         String token = jwtService.generateToken(user);
 

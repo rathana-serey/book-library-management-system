@@ -21,6 +21,7 @@ import com.library.management.enums.BorrowingStatus;
 import com.library.management.enums.NotificationType;
 import com.library.management.repository.BorrowingRepository;
 import com.library.management.service.MemberNotificationService;
+import com.library.management.service.StaffActivityService;
 
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -36,19 +37,22 @@ public class BookHoldServiceImpl implements BookHoldService {
     private final MemberRepository memberRepository;
     private final BorrowingRepository borrowingRepository;
     private final MemberNotificationService notificationService;
+    private final StaffActivityService staffActivityService;
 
     public BookHoldServiceImpl(
             BookHoldRepository holdRepository,
             BookRepository bookRepository,
             MemberRepository memberRepository,
             BorrowingRepository borrowingRepository,
-            MemberNotificationService notificationService
+            MemberNotificationService notificationService,
+            StaffActivityService staffActivityService
     ) {
         this.holdRepository = holdRepository;
         this.bookRepository = bookRepository;
         this.memberRepository = memberRepository;
         this.borrowingRepository = borrowingRepository;
         this.notificationService = notificationService;
+        this.staffActivityService = staffActivityService;
     }
 
     @Override
@@ -204,6 +208,14 @@ public class BookHoldServiceImpl implements BookHoldService {
                 "/books/" + readyHold.getBook().getId(),
                 "HOLD_READY:" + readyHold.getId()
         );
+        staffActivityService.record(
+                "HOLD_MARKED_READY",
+                "BOOK_HOLD",
+                readyHold.getId(),
+                "Reserved “" + readyHold.getBook().getTitle() + "” for member "
+                        + readyHold.getMember().getMemberCode()
+                        + "; pickup expires " + readyHold.getPickupExpiresAt() + "."
+        );
         return mapToResponse(readyHold);
     }
 
@@ -243,6 +255,16 @@ public class BookHoldServiceImpl implements BookHoldService {
         hold.setStatus(BookHoldStatus.CANCELLED);
         hold.setCancelledAt(LocalDateTime.now());
 
+        if (requestingMemberId == null) {
+            staffActivityService.record(
+                    "HOLD_CANCELLED",
+                    "BOOK_HOLD",
+                    hold.getId(),
+                    "Staff cancelled hold " + hold.getId() + " for book “"
+                            + hold.getBook().getTitle() + "”."
+            );
+        }
+
         return mapToResponse(holdRepository.save(hold));
     }
 
@@ -279,6 +301,13 @@ public class BookHoldServiceImpl implements BookHoldService {
         // Do not decrement book.availableCopies here.
         // The copy was already reserved in markReadyForPickup().
         Borrowing savedBorrowing = borrowingRepository.save(borrowing);
+        staffActivityService.record(
+                "BORROWING_CREATED",
+                "BORROWING",
+                savedBorrowing.getId(),
+                "Checked out ready hold " + hold.getId() + " as borrowing "
+                        + savedBorrowing.getBorrowingCode() + "."
+        );
 
         hold.setBorrowing(savedBorrowing);
         hold.setStatus(BookHoldStatus.FULFILLED);

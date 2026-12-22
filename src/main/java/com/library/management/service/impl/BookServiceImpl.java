@@ -9,12 +9,15 @@ import com.library.management.entity.Category;
 import com.library.management.repository.BookRepository;
 import com.library.management.repository.CategoryRepository;
 import com.library.management.service.BookService;
+import com.library.management.service.StaffActivityService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -22,12 +25,15 @@ public class BookServiceImpl implements BookService {
 
     private final BookRepository bookRepository;
     private final CategoryRepository categoryRepository;
+    private final StaffActivityService staffActivityService;
 
     public BookServiceImpl(
             BookRepository bookRepository,
-            CategoryRepository categoryRepository) {
+            CategoryRepository categoryRepository,
+            StaffActivityService staffActivityService) {
         this.bookRepository = bookRepository;
         this.categoryRepository = categoryRepository;
+        this.staffActivityService = staffActivityService;
     }
 
 
@@ -66,6 +72,12 @@ public class BookServiceImpl implements BookService {
 
         // 5. Save book
         Book savedBook = bookRepository.save(book);
+        staffActivityService.record(
+                "BOOK_CREATED",
+                "BOOK",
+                savedBook.getId(),
+                "Created book \"" + savedBook.getTitle() + "\" (ISBN " + savedBook.getIsbn() + ")."
+        );
 
         // 6. Convert Entity to Response DTO
         return mapToResponse(savedBook);
@@ -140,6 +152,17 @@ public class BookServiceImpl implements BookService {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
 
+        List<String> changedFields = new ArrayList<>();
+        if (!Objects.equals(book.getTitle(), request.getTitle())) changedFields.add("title");
+        if (!Objects.equals(book.getIsbn(), request.getIsbn())) changedFields.add("ISBN");
+        if (!Objects.equals(book.getAuthor(), request.getAuthor())) changedFields.add("author");
+        if (!Objects.equals(book.getPublisher(), request.getPublisher())) changedFields.add("publisher");
+        if (!Objects.equals(book.getPublicationYear(), request.getPublicationYear())) changedFields.add("publication year");
+        if (!Objects.equals(book.getDescription(), request.getDescription())) changedFields.add("description");
+        if (!Objects.equals(book.getTotalCopies(), request.getTotalCopies())) changedFields.add("total copies");
+        if (!Objects.equals(book.getCoverImageUrl(), request.getCoverImageUrl())) changedFields.add("cover image");
+        if (!Objects.equals(book.getCategory().getId(), category.getId())) changedFields.add("category");
+
         // 4. Calculate borrowed copies
         int borrowedCopies = book.getTotalCopies() - book.getAvailableCopies();
 
@@ -169,6 +192,16 @@ public class BookServiceImpl implements BookService {
         // 8. Save updated book
         Book updatedBook = bookRepository.save(book);
 
+        if (!changedFields.isEmpty()) {
+            staffActivityService.record(
+                    "BOOK_UPDATED",
+                    "BOOK",
+                    updatedBook.getId(),
+                    "Updated book “" + updatedBook.getTitle()
+                            + "”; changed fields: " + String.join(", ", changedFields) + "."
+            );
+        }
+
         return mapToResponse(updatedBook);
     }
 
@@ -181,6 +214,12 @@ public class BookServiceImpl implements BookService {
                 .orElseThrow(() -> new ResourceNotFoundException("Book not found with ID: " + id));
         // 2. Delete book
         bookRepository.delete(book);
+        staffActivityService.record(
+                "BOOK_DELETED",
+                "BOOK",
+                book.getId(),
+                "Deleted book “" + book.getTitle() + "” (ISBN " + book.getIsbn() + ")."
+        );
     }
 
     @Override

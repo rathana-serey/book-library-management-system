@@ -375,6 +375,7 @@ function initRouteAccess() {
     if (!session && (
         path.startsWith('/profile') ||
         path.startsWith('/notifications') ||
+        path.startsWith('/staff-activity') ||
         path.startsWith('/dashboard') ||
         path.startsWith('/admin') ||
         path.startsWith('/librarian') ||
@@ -395,6 +396,12 @@ function initRouteAccess() {
                 ? '/admin/dashboard'
                 : '/librarian/dashboard';
     }
+    if (role && role !== 'MEMBER' && path.startsWith('/notifications')) {
+        window.location.href = role === 'ADMIN'
+            ? '/admin/dashboard'
+            : '/librarian/dashboard';
+        return;
+    }
     if (role === 'MEMBER' && (
         path.startsWith('/dashboard') ||
         path.startsWith('/admin') ||
@@ -402,6 +409,7 @@ function initRouteAccess() {
         path.startsWith('/members') ||
         path.startsWith('/reports') ||
         path.startsWith('/users') ||
+        path.startsWith('/staff-activity') ||
         path === '/books/new' ||
         /^\/books\/\d+\/edit$/.test(path)
     )) {
@@ -412,7 +420,8 @@ function initRouteAccess() {
     if (role === 'LIBRARIAN' && (
         path.startsWith('/admin') ||
         path.startsWith('/reports') ||
-        path.startsWith('/users')
+        path.startsWith('/users') ||
+        path.startsWith('/staff-activity')
     )) {
         window.location.href = '/librarian/dashboard';
         return;

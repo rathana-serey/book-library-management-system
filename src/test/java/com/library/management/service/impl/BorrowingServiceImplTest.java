@@ -10,6 +10,7 @@ import com.library.management.repository.BookRepository;
 import com.library.management.repository.BorrowingRepository;
 import com.library.management.repository.BorrowingRequestRepository;
 import com.library.management.repository.BookHoldRepository;
+import com.library.management.service.StaffActivityService;
 import com.library.management.repository.MemberRepository;
 
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,9 @@ class BorrowingServiceImplTest {
 
     @Mock
     private BookHoldRepository bookHoldRepository;
+
+    @Mock
+    private StaffActivityService staffActivityService;
 
     @InjectMocks
     private BorrowingServiceImpl borrowingService;

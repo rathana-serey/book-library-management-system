@@ -3,6 +3,7 @@ package com.library.management.service.impl;
 
 import com.library.management.service.ReturnService;
 import com.library.management.service.BorrowingService;
+import com.library.management.service.StaffActivityService;
 
 import com.library.management.repository.BorrowingRepository;
 import com.library.management.repository.BookRepository;
@@ -35,17 +36,20 @@ public class ReturnServiceImpl implements ReturnService {
     private final BookRepository bookRepository;
     private final FineRepository fineRepository;
     private final BorrowingService borrowingService;
+    private final StaffActivityService staffActivityService;
 
     public ReturnServiceImpl(
             BorrowingRepository borrowingRepository,
             BookRepository bookRepository,
             FineRepository fineRepository,
-            BorrowingService borrowingService) {
+            BorrowingService borrowingService,
+            StaffActivityService staffActivityService) {
 
         this.borrowingRepository = borrowingRepository;
         this.bookRepository = bookRepository;
         this.fineRepository = fineRepository;
         this.borrowingService = borrowingService;
+        this.staffActivityService = staffActivityService;
     }
 
     @Override
@@ -120,6 +124,13 @@ public class ReturnServiceImpl implements ReturnService {
         // 9. Save changes
         borrowingRepository.save(borrowing);
         bookRepository.save(book);
+        staffActivityService.record(
+                "BOOK_RETURNED",
+                "BORROWING",
+                borrowing.getId(),
+                "Processed return for borrowing " + borrowing.getBorrowingCode()
+                        + " (“" + book.getTitle() + "”)."
+        );
 
         // 10. Return updated response
         return borrowingService.getBorrowingById(borrowing.getId());
