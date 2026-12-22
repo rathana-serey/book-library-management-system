@@ -2,16 +2,13 @@
 package com.library.management.repository;
 
 import com.library.management.entity.Book;
-import org.springframework.data.jpa.repository.JpaRepository;
-<<<<<<< Updated upstream
-=======
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.QueryHint;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.QueryHints;
-import jakarta.persistence.QueryHint;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
->>>>>>> Stashed changes
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

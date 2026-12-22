@@ -5,12 +5,9 @@ import com.library.management.entity.Borrowing;
 import com.library.management.enums.BorrowingStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-<<<<<<< Updated upstream
-=======
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
->>>>>>> Stashed changes
 
 import java.time.LocalDate;
 import java.util.List;

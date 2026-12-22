@@ -163,8 +163,6 @@ public class BorrowingServiceImpl implements BorrowingService {
         return response;
     }
 
-<<<<<<< Updated upstream
-=======
     private BorrowingStatus getDisplayStatus(Borrowing borrowing) {
         if (borrowing.getStatus() == BorrowingStatus.RETURNED) {
             return BorrowingStatus.RETURNED;
@@ -178,8 +176,6 @@ public class BorrowingServiceImpl implements BorrowingService {
 
         return BorrowingStatus.BORROWED;
     }
-
->>>>>>> Stashed changes
 
 
     @Override
@@ -274,8 +270,6 @@ public class BorrowingServiceImpl implements BorrowingService {
             );
         }
 
-<<<<<<< Updated upstream
-=======
         String searchStatus = status.trim().toUpperCase();
 
         if (searchStatus.equals("OVERDUE")) {
@@ -286,7 +280,6 @@ public class BorrowingServiceImpl implements BorrowingService {
                     .toList();
         }
 
->>>>>>> Stashed changes
         BorrowingStatus borrowingStatus;
 
         try {
