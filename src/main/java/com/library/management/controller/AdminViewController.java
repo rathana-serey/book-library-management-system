@@ -16,7 +16,6 @@ public class AdminViewController {
     }
 
     @GetMapping("/reports")
-    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
     public String reportsPage(Model model) {
         model.addAttribute("activePage", "reports");
         return "reports";
