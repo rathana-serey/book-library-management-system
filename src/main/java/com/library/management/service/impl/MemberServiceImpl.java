@@ -5,11 +5,16 @@ import com.library.management.dto.request.MemberRequest;
 import com.library.management.dto.request.RegisterRequest;
 import com.library.management.dto.response.MemberResponse;
 import com.library.management.entity.Member;
+import com.library.management.entity.Borrowing;
 import com.library.management.entity.User;
 import com.library.management.enums.MemberStatus;
 import com.library.management.enums.Role;
 import com.library.management.repository.MemberRepository;
 import com.library.management.repository.UserRepository;
+import com.library.management.repository.BorrowingRepository;
+import com.library.management.repository.FineRepository;
+import com.library.management.enums.BorrowingStatus;
+import com.library.management.enums.FineStatus;
 import com.library.management.service.MemberService;
 import com.library.management.service.UserService;
 import com.library.management.service.StaffActivityService;
@@ -34,17 +39,23 @@ public class MemberServiceImpl implements MemberService {
     private final UserRepository userRepository;
     private final UserService userService;
     private final StaffActivityService staffActivityService;
+    private final BorrowingRepository borrowingRepository;
+    private final FineRepository fineRepository;
 
     public MemberServiceImpl(
             MemberRepository memberRepository,
             UserRepository userRepository,
             UserService userService,
-            StaffActivityService staffActivityService) {
+            StaffActivityService staffActivityService,
+            BorrowingRepository borrowingRepository,
+            FineRepository fineRepository) {
 
         this.memberRepository = memberRepository;
         this.userRepository = userRepository;
         this.userService = userService;
         this.staffActivityService = staffActivityService;
+        this.borrowingRepository = borrowingRepository;
+        this.fineRepository = fineRepository;
     }
 
 
@@ -207,6 +218,31 @@ public class MemberServiceImpl implements MemberService {
             );
 
         User user = member.getUser();
+
+        List<Borrowing> borrowings = borrowingRepository.findByMemberId(id);
+        long activeBorrowings = borrowings.stream()
+            .filter(borrowing -> borrowing.getStatus() == BorrowingStatus.BORROWED)
+            .count();
+        boolean hasUnpaidFine = fineRepository.findByBorrowingMemberId(id)
+            .stream().anyMatch(fine -> fine.getStatus() == FineStatus.UNPAID);
+
+        if (!borrowings.isEmpty() || hasUnpaidFine) {
+            StringBuilder reason = new StringBuilder("Cannot delete this member: ");
+            if (activeBorrowings > 0) {
+                reason.append(activeBorrowings)
+                    .append(" active borrowing(s) must be returned");
+            } else if (!borrowings.isEmpty()) {
+                reason.append("borrowing history must be retained");
+            }
+            if (!borrowings.isEmpty() && hasUnpaidFine) {
+                reason.append(" and ");
+            }
+            if (hasUnpaidFine) {
+                reason.append("unpaid fine(s) must be paid");
+            }
+            reason.append(" first.");
+            throw new IllegalStateException(reason.toString());
+        }
 
         memberRepository.delete(member);
         userRepository.delete(user);
