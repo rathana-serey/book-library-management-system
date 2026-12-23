@@ -37,11 +37,16 @@ This project was developed to demonstrate practical skills in Java backend devel
 - Manage books, ISBNs, categories, authors, publishers, descriptions, and copy counts.
 - Search for books by title or author and browse by category.
 - Register and manage library members and their contact information.
-- Create borrowing records, search and filter them, and update due dates.
+- Submit member borrowing requests for librarian/admin approval, then create borrowing records for approved requests.
+- Create staff-assisted borrowings, search and filter records, and update eligible due dates.
+- Let members place book holds when copies are unavailable; staff can manage the queue and mark a book ready for pickup.
 - Process book returns and automatically calculate late-return fines.
+- Show the daily fine rate, overdue days, and estimated fine on an active borrowing detail page.
 - Record fine payments and view unpaid or paid fines.
-- Manage user accounts, roles, and enabled or disabled status.
-- View dashboard totals and reports for books, borrowings, fines, popular books, and member activity.
+- Manage staff login accounts, roles, and enabled or disabled status separately from library member profiles.
+- Show members persistent in-app due-date, overdue, and hold-pickup notifications.
+- Record staff activity for important circulation and account actions.
+- View dashboard totals and reports for books, borrowings, fines, popular books, and member activity. Librarians can view reports; only administrators manage user accounts.
 - Authenticate API requests with JSON Web Tokens (JWT).
 
 ## Technology stack
@@ -56,7 +61,7 @@ This project was developed to demonstrate practical skills in Java backend devel
 | Database | MySQL |
 | Input validation | Jakarta Bean Validation |
 | Security | Spring Security, BCrypt password hashing, JJWT 0.12.6 |
-| Front end | HTML, CSS, JavaScript |
+| Front end | Thymeleaf, HTML, CSS, JavaScript, Bootstrap 5, Bootstrap Icons |
 | Build | Maven and Maven Wrapper |
 
 ## Application architecture
@@ -83,7 +88,11 @@ Registration creates a user with the `MEMBER` role and a linked member profile. 
 
 ### Borrowing
 
-To create a borrowing, the service checks that the due date is in the future, that the member exists and is active, and that the selected book has an available copy. It then creates a borrowing code in the form `BRW-XXXXXXXX`, records the borrowing date and due date, and decreases the available-copy count.
+Members can submit a borrowing request, which starts as `PENDING`. A librarian or administrator can approve or reject it. Approval creates a borrowing record. Staff-assisted borrowing also checks that the due date is in the future, the member is active, and a copy is available. Borrowings use a code in the form `BRW-XXXXXXXX`; creating one decreases the available-copy count. A database lock protects the last copy from being issued twice concurrently.
+
+### Book holds
+
+When no copies are available, a member can join the hold queue. Staff can mark the next eligible hold as ready for pickup. The member receives an in-app notification, and an uncollected hold can expire after its pickup period.
 
 ### Returns and fines
 
@@ -95,11 +104,17 @@ fine amount = overdue days x 0.50
 
 The UI displays fine amounts in US dollars (`$`). A librarian or administrator can mark an unpaid fine as paid; the payment timestamp is then recorded.
 
+On an active borrowing detail page, members can see the daily rate (`$0.50`), overdue days, and the current estimated fine. The estimate uses the same daily rate as the return service. The final fine is created when staff process the return.
+
 Active borrowings past their due date are presented as `OVERDUE` in borrowing responses and the UI. This is calculated when borrowing data is returned; it does not automatically change the borrowing status stored in the database. Fines are calculated when a late book is returned, not accrued or created automatically each day.
 
 ### Dashboard and reports
 
 The dashboard summarizes total books and members, active borrowings, overdue borrowings, and the amount of unpaid fines. Reports include book-copy totals, borrowing trends by month, paid and unpaid fine totals, most borrowed books, and member activity. Several reports accept an optional start and end date; both dates must be supplied together.
+
+### Notifications and staff activity
+
+Members have a persistent in-app notification center for approaching due dates, overdue books, and holds ready for pickup. Scheduled checks create notifications once per event; this project does not send email. Staff activity history records important actions with the staff account, role, action, and affected record so administrators can review operational changes.
 
 ## Roles and access
 
@@ -117,7 +132,9 @@ The application defines three roles: `ADMIN`, `LIBRARIAN`, and `MEMBER`. The RES
 | Manage borrowing records and process returns | Admin, librarian |
 | View own borrowing and fine records | Member |
 | View and manage fines / record payments | Admin, librarian |
-| View reports | Admin |
+| View reports | Admin, librarian (read-only) |
+| Manage staff user accounts | Admin |
+| View staff activity history | Admin |
 
 Login returns a signed JWT with the user's email as its subject and role as a claim. For protected API requests, send it in the HTTP `Authorization` header as `Bearer <token>`. The configured expiration is 86,400,000 milliseconds (24 hours). The login and registration API routes are public. The security configuration also permits the listed browser page routes and static assets; API methods apply their own role checks.
 
@@ -125,9 +142,9 @@ Login returns a signed JWT with the user's email as its subject and role as a cl
 
 For a short interview demonstration:
 
-1. Log in as an administrator and show the dashboard, user management, and admin-only reports.
+1. Log in as an administrator and show the dashboard, staff user management, and staff activity history.
 2. Show book and category management, then create a borrowing for an active member with an available book copy.
-3. Log in as a librarian to demonstrate day-to-day book, member, borrowing, return, and fine-payment tasks without admin-only user or report access.
+3. Log in as a librarian to demonstrate day-to-day book, member, borrowing, return, and fine-payment tasks, then view reports in read-only mode. Librarians cannot manage user accounts.
 4. Log in as a member to show the member-facing borrowing list and personal records.
 5. If demonstrating overdue behavior, use an active borrowing whose due date is before today. The UI/API reports it as `OVERDUE`; the database status is not automatically updated, and a fine is created only when the book is returned late.
 
@@ -145,6 +162,10 @@ Hibernate maps the following entities to database tables:
 | `Book` / `books` | Bibliographic details and total and available copies; each book belongs to a category. |
 | `Borrowing` / `borrowings` | A borrowing code, member, book, dates, and status. |
 | `Fine` / `fines` | Fine amount, overdue days, payment status, and timestamps; one fine is associated with a borrowing. |
+| `BorrowingRequestEntity` / `borrowing_requests` | Member borrowing request, requested due date, review status, and optional approved borrowing. |
+| `BookHold` / `book_holds` | Member's place in a book queue, pickup status, and optional fulfilled borrowing. |
+| `MemberNotification` / `member_notifications` | Persistent in-app notification and read status for a member. |
+| `StaffActivity` / `staff_activity_history` | Staff actor, role, action, affected record, summary, and event time. |
 
 Relationships use foreign keys. ISBN, member code, borrowing code, category name, and user email are configured as unique values. Database schema updates are configured through Hibernate's `ddl-auto=update` setting.
 
@@ -157,6 +178,11 @@ erDiagram
     MEMBER ||--o{ BORROWING : "creates"
     BOOK ||--o{ BORROWING : "is borrowed"
     BORROWING ||--o| FINE : "may have"
+    MEMBER ||--o{ BORROWING_REQUEST : "submits"
+    BOOK ||--o{ BORROWING_REQUEST : "requested in"
+    MEMBER ||--o{ BOOK_HOLD : "places"
+    BOOK ||--o{ BOOK_HOLD : "has queue"
+    MEMBER ||--o{ MEMBER_NOTIFICATION : "receives"
 
     USER {
         bigint id PK
@@ -205,7 +231,47 @@ erDiagram
         varchar status
         datetime paid_at
     }
+
+    BORROWING_REQUEST {
+        bigint id PK
+        bigint member_id FK
+        bigint book_id FK
+        bigint borrowing_id FK "optional, unique"
+        date requested_due_date
+        varchar status
+    }
+
+    BOOK_HOLD {
+        bigint id PK
+        bigint member_id FK
+        bigint book_id FK
+        bigint borrowing_id FK "optional, unique"
+        varchar status
+        datetime pickup_expires_at
+    }
+
+    MEMBER_NOTIFICATION {
+        bigint id PK
+        bigint member_id FK
+        varchar type
+        varchar event_key UK
+        boolean is_read
+    }
+
+    STAFF_ACTIVITY {
+        bigint id PK
+        varchar actor_email
+        varchar actor_role
+        varchar action
+        varchar target_type
+        bigint target_id
+        datetime occurred_at
+    }
 ```
+
+## Portfolio description
+
+Book Library Management System is a full-stack library application built with Java, Spring Boot, Thymeleaf, JavaScript, and MySQL. It supports role-based access for administrators, librarians, and members, with book circulation, borrowing approvals, reservations, notifications, overdue fines, and read-only library reports.
 
 ## Screenshots
 
@@ -296,12 +362,15 @@ All JSON API routes use the `/api` prefix. The main endpoint groups are:
 | `/api/books` | Create, list, view, update, delete, search, and filter books by category. |
 | `/api/categories` | Create, list, view, update, delete, and search categories. |
 | `/api/members` | Create, list, view, update, delete, and search members. |
-| `/api/borrowings` | Create, list, view, search, filter, and update borrowing due dates. Includes member-specific routes. |
+| `/api/borrowings` | Create and manage borrowings, submit or review member requests, search, filter, and update due dates. Includes member-specific routes. |
+| `/api/book-holds` | Join or view a hold queue, manage ready-for-pickup holds, and check out a ready hold. |
 | `/api/returns` | Return a book for a borrowing record. |
 | `/api/fines` | List, view, filter, and pay fines. Includes member-specific routes. |
+| `/api/notifications` | View member notifications and mark them as read. |
 | `/api/users` | Search and manage user accounts and account status. |
 | `/api/dashboard` | Retrieve dashboard summary data. |
 | `/api/reports` | Retrieve summaries, book totals, borrowing trends, fine totals, top books, and member activity. |
+| `/api/staff-activity` | Read the latest staff activity records (administrator access). |
 
 For example, login is a `POST` request to `/api/auth/login` with a JSON body:
 
